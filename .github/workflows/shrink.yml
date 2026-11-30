@@ -1,0 +1,45 @@
+# Shrink the repo (run by hand: Actions > Shrink the repo > Run workflow). Makes a copy of the history without the old
+# builds and uploads it as a git bundle; an AI session (or Kian) downloads it and force-pushes it. Kept builds: the
+# current version of every game, the newest launcher, launchers 2.5 / 3.1.6 / 3.2.0 (old launchers update through
+# them) and the Android app. Everything else under builds/ is removed from every commit. README "Repo size".
+name: Shrink the repo
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "Files in builds/ to keep (space-separated)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  shrink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Filter
+        env:
+          KEEP: ${{ inputs.keep }}
+        run: |
+          set -e
+          pip install git-filter-repo
+          git rev-parse HEAD > /tmp/old_tip
+          mkdir /tmp/keep
+          for f in $KEEP; do cp "builds/$f" /tmp/keep/; done
+          git filter-repo --force --path-glob 'builds/*' --invert-paths
+          mkdir -p builds && cp /tmp/keep/* builds/
+          git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" add builds
+          git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" commit -qm "Current builds (repo shrunk: old builds removed from the history)"
+          git gc --prune=now --aggressive -q
+          du -sh .git
+          git bundle create /tmp/shrunk.bundle main
+          cp /tmp/old_tip /tmp/shrunk.old_tip
+          ls -la /tmp/shrunk.bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shrunk
+          path: |
+            /tmp/shrunk.bundle
+            /tmp/shrunk.old_tip
+          retention-days: 2
