@@ -79,7 +79,7 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
 
 ## Floppa Aim (launcher 3.6.3, 2026-11-30, shown by default)
 - Manifest `floppamining.com/launcher/aim.json` + news `/launcher/aim_news.json`, made by floppatreasure-site
-  `tools/pages.py` from the `aim` block of `tools/launcher.json`. Versions show as "Version 0.1.2".
+  `tools/pages.py` from the `aim` block of `tools/launcher.json`. Versions show as "Version 0.1.2" (3.6.4; 3.6.3 still said "Open Beta").
 - Installed in `<launcher folder>/aim`. Lock port 127.0.0.1:47735 while it runs. Background: floppaaim.pages.dev's hero
   (built-in `bg_aim.jpg`).
 - Release: in floppaaim-game bump `config/version` + export presets "Windows" (`FloppaAim.exe`, pck embedded) and

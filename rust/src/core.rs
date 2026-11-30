@@ -337,6 +337,7 @@ pub fn vname_for(game_id: &str, v: &str) -> String {
     match game_id {
         "mystery" => format!("Open beta {v}"),
         "bedwars" => format!("Early test {v}"),
+        "aim" => format!("Version {v}"),
         "felony" => vname_old(v),
         _ => vname(v),
     }
