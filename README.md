@@ -77,6 +77,15 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
   and "Linux" (`FloppaBedwars.x86_64`), zip as `FloppaBedwars-<v>.zip` / `-linux.zip` into `builds/`, push, then the
   `bedwars` block in the site's `tools/launcher.json` + `python3 tools/build.py` + push.
 
+## Floppa Aim (launcher 3.6.3, 2026-11-30, shown by default)
+- Manifest `floppamining.com/launcher/aim.json` + news `/launcher/aim_news.json`, made by floppatreasure-site
+  `tools/pages.py` from the `aim` block of `tools/launcher.json`. Versions show as "Version 0.1.2".
+- Installed in `<launcher folder>/aim`. Lock port 127.0.0.1:47735 while it runs. Background: floppaaim.pages.dev's hero
+  (built-in `bg_aim.jpg`).
+- Release: in floppaaim-game bump `config/version` + export presets "Windows" (`FloppaAim.exe`, pck embedded) and
+  "Linux" (`FloppaAim.x86_64`), zip as `FloppaAim-<v>.zip` / `-linux.zip` into `builds/`, push, then the `aim` block in
+  the site's `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppaaim-game `tools/web_release.py`.
+
 ## Backgrounds (launcher 3.1.4, 2026-11-22)
 Each game's background is the **main picture of its own website** (`Game.home` in core.rs): the first `<img>` with
 `fetchpriority="high"` (the hero picture every Floppa site marks for loading speed).

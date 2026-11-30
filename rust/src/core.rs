@@ -35,7 +35,7 @@ pub struct Game {
     pub color: [u8; 3],        // 3.6.0: its title colour in the game menu (the colours of floppaland.com's game menu)
 }
 
-pub const GAMES: [Game; 4] = [
+pub const GAMES: [Game; 5] = [
     Game { id: "mining", title: "Floppa Mining", tag: "FREE TO PLAY", dir: "game", manifest: "/launcher/latest.json",
         news: "/launcher/news.json", exe: "FloppaMining.exe", site: "https://floppamining.com",
         notes: "https://floppamining.com/updates/", in_work: false, home: "https://floppamining.com",
@@ -55,6 +55,11 @@ pub const GAMES: [Game; 4] = [
         news: "/launcher/bedwars_news.json", exe: "FloppaBedwars.exe", site: "https://floppabedwars.pages.dev",
         notes: "https://floppabedwars.pages.dev/updates/", in_work: true, home: "https://floppabedwars.pages.dev",
         kind: "Team battles", color: [0xff, 0x6b, 0x5e] },
+    // 3.6.3 (2026-11-30): Floppa Aim, the aim trainer (manifest + news on floppamining.com, like Bedwars); shown by default
+    Game { id: "aim", title: "Floppa Aim", tag: "NEW", dir: "aim", manifest: "/launcher/aim.json",
+        news: "/launcher/aim_news.json", exe: "FloppaAim.exe", site: "https://floppaaim.pages.dev",
+        notes: "https://floppaaim.pages.dev/updates/", in_work: false, home: "https://floppaaim.pages.dev",
+        kind: "Aim trainer", color: [0x3c, 0xd2, 0xff] },
 ];
 
 /// The games the launcher shows (3.1.6). With "Hide in-work games" on (the default), a game that is not finished
@@ -695,6 +700,8 @@ pub fn mining_running() -> bool {
 pub const MYSTERY_LOCK_PORT: u16 = 47733;
 /// 3.5.6: Floppa Bedwars holds 47734 while it runs (it also refuses to start while Mining or Mystery runs).
 pub const BEDWARS_LOCK_PORT: u16 = 47734;
+/// 3.6.3: Floppa Aim holds 47735 while it runs.
+pub const AIM_LOCK_PORT: u16 = 47735;
 
 pub fn port_held(port: u16) -> bool {
     std::net::TcpListener::bind(("127.0.0.1", port)).is_err()
