@@ -86,10 +86,23 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
   "Linux" (`FloppaAim.x86_64`), zip as `FloppaAim-<v>.zip` / `-linux.zip` into `builds/`, push, then the `aim` block in
   the site's `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppaaim-game `tools/web_release.py`.
 
+## Floppa Rivals (launcher 3.7.0, 2026-12-02, early test, in-work)
+- The free-for-all arena shooter (repo `KianFloppa/floppa-rivals-game`), first versions against bots only.
+- Manifest `floppamining.com/launcher/rivals.json` + news `/launcher/rivals_news.json`, made by floppatreasure-site
+  `tools/pages.py` from the `rivals` block of `tools/launcher.json`. Versions show as "Early test 0.4.0".
+- Installed in `<launcher folder>/rivals`. Lock port 127.0.0.1:47736 while it runs; the game's update window sends
+  "update rivals" to 47732. Background: flopparivals.pages.dev's hero (built-in `bg_rivals.jpg`).
+- In-work: hidden while "Hide in-work games" is on (the default), like Bedwars.
+- Release: in floppa-rivals-game bump `config/version` + export presets "Windows" (`FloppaRivals.exe` with
+  `floppa_engine.dll` next to it, the Floppa Engine) and "Linux" (`FloppaRivals.x86_64` + `libfloppa_engine.so`), zip
+  as `FloppaRivals-<v>.zip` / `-linux.zip` into `builds/`, push, then the `rivals` block in the site's
+  `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppa-rivals-game `tools/web_release.py`.
+
 ## Backgrounds (launcher 3.1.4, 2026-11-22)
 Each game's background is the **main picture of its own website** (`Game.home` in core.rs): the first `<img>` with
 `fetchpriority="high"` (the hero picture every Floppa site marks for loading speed).
-- Mining: floppamining.com, Felony: felony.floppaland.com, Mystery: floppamystery.pages.dev.
+- Mining: floppamining.com, Felony: felony.floppaland.com, Mystery: floppamystery.pages.dev, Bedwars:
+  floppabedwars.pages.dev, Aim: floppaaim.pages.dev, Rivals: flopparivals.pages.dev.
 - Checked at start and with every update check (10 min). Saved in `<data>\cache\bg\<id>.png` (1280 px) and
   `<id>.txt` (picture address + ETag). A changed picture (new file, or same file changed: ETag) shows up by itself;
   304 = unchanged, nothing downloaded again.

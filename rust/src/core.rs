@@ -35,7 +35,7 @@ pub struct Game {
     pub color: [u8; 3],        // 3.6.0: its title colour in the game menu (the colours of floppaland.com's game menu)
 }
 
-pub const GAMES: [Game; 5] = [
+pub const GAMES: [Game; 6] = [
     Game { id: "mining", title: "Floppa Mining", tag: "FREE TO PLAY", dir: "game", manifest: "/launcher/latest.json",
         news: "/launcher/news.json", exe: "FloppaMining.exe", site: "https://floppamining.com",
         notes: "https://floppamining.com/updates/", in_work: false, home: "https://floppamining.com",
@@ -60,6 +60,12 @@ pub const GAMES: [Game; 5] = [
         news: "/launcher/aim_news.json", exe: "FloppaAim.exe", site: "https://floppaaim.pages.dev",
         notes: "https://floppaaim.pages.dev/updates/", in_work: false, home: "https://floppaaim.pages.dev",
         kind: "Aim trainer", color: [0x3c, 0xd2, 0xff] },
+    // 3.7.0 (2026-12-02): Floppa Rivals, the free-for-all arena shooter, early test against bots (manifest + news on
+    // floppamining.com, like Aim); in-work: hidden while "Hide in-work games" is on (the default)
+    Game { id: "rivals", title: "Floppa Rivals", tag: "EARLY TEST", dir: "rivals", manifest: "/launcher/rivals.json",
+        news: "/launcher/rivals_news.json", exe: "FloppaRivals.exe", site: "https://flopparivals.pages.dev",
+        notes: "https://flopparivals.pages.dev/updates/", in_work: true, home: "https://flopparivals.pages.dev",
+        kind: "Arena shooter", color: [0xff, 0x8a, 0x3d] },
 ];
 
 /// The games the launcher shows (3.1.6). With "Hide in-work games" on (the default), a game that is not finished
@@ -338,6 +344,7 @@ pub fn vname_for(game_id: &str, v: &str) -> String {
         "mystery" => format!("Open beta {v}"),
         "bedwars" => format!("Early test {v}"),
         "aim" => format!("Version {v}"),
+        "rivals" => format!("Early test {v}"),
         "felony" => vname_old(v),
         _ => vname(v),
     }
@@ -703,6 +710,8 @@ pub const MYSTERY_LOCK_PORT: u16 = 47733;
 pub const BEDWARS_LOCK_PORT: u16 = 47734;
 /// 3.6.3: Floppa Aim holds 47735 while it runs.
 pub const AIM_LOCK_PORT: u16 = 47735;
+/// 3.7.0: Floppa Rivals holds 47736 while it runs.
+pub const RIVALS_LOCK_PORT: u16 = 47736;
 
 pub fn port_held(port: u16) -> bool {
     std::net::TcpListener::bind(("127.0.0.1", port)).is_err()
