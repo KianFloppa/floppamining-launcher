@@ -500,12 +500,23 @@ impl App {
     }
 
     /// Linux takes the manifest's "linux" block; no block = no Linux build of that version.
+    /// 3.7.1: a "zst" block (url, size, sha256) is the same build packed with zstd (smaller); this launcher takes it,
+    /// older ones keep reading "url" (the deflate zip).
     fn for_platform(d: &Value) -> Option<Value> {
-        if !IS_LINUX { return Some(d.clone()); }
-        let lx = d.get("linux")?.as_object()?;
-        if !lx.contains_key("url") { return None; }
         let mut m = d.clone();
-        for (k, v) in lx { m[k] = v.clone(); }
+        if IS_LINUX {
+            let lx = d.get("linux")?.as_object()?;
+            if !lx.contains_key("url") { return None; }
+            m.as_object_mut()?.remove("zst"); // the Windows build's zstd zip is not for Linux
+            for (k, v) in lx { m[k] = v.clone(); }
+        }
+        if let Some(z) = m.get("zst").cloned() {
+            if z.get("url").and_then(|u| u.as_str()).is_some_and(|u| !u.is_empty()) && z.get("sha256").is_some() {
+                for k in ["url", "size", "sha256"] {
+                    if let Some(v) = z.get(k) { m[k] = v.clone(); }
+                }
+            }
+        }
         Some(m)
     }
 

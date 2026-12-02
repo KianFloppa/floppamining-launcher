@@ -98,6 +98,19 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
   as `FloppaRivals-<v>.zip` / `-linux.zip` into `builds/`, push, then the `rivals` block in the site's
   `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppa-rivals-game `tools/web_release.py`.
 
+## Smaller downloads: zstd zips (launcher 3.7.1, 2026-12-02, Kian: "should we add the launcher update compression")
+- A game's manifest may have a `zst` block (`url`, `size`, `sha256`; Linux: inside `linux`): the same build packed with
+  zstd level 19 (zip method 93). 3.7.1 takes it when it is there (`for_platform` in main.rs), older launchers keep
+  reading `url` (the deflate zip). Floppa Mining 2.5.23 for Windows: 76.3 MB deflate, about 62 MB zstd; unpacking costs
+  about the same time.
+- Packed by `rust/src/bin/pack_zst.rs` (`pack_zst <out.zip> <files...>`; Python's zipfile can't write zstd). Floppa
+  Mining's `tools/release.py` makes `FloppaMining-<v>-z.zip` / `-linux-z.zip` next to the deflate zips and writes the
+  `zst` blocks; the site's `tools/pages.py` passes `zst` into `/launcher/latest.json`.
+- The launcher's own zips stay deflate (an old launcher must be able to update itself).
+- Transition: every launcher updates itself at start before it downloads a game, so after a few days almost everyone
+  is on 3.7.1+. Then the deflate game zips can go (only the `zst` zip, as `url`) and the repo grows half as fast.
+  Test: `cargo test --release --test zst_extract_test`.
+
 ## Backgrounds (launcher 3.1.4, 2026-11-22)
 Each game's background is the **main picture of its own website** (`Game.home` in core.rs): the first `<img>` with
 `fetchpriority="high"` (the hero picture every Floppa site marks for loading speed).
