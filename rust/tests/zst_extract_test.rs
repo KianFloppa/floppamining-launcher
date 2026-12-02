@@ -34,3 +34,34 @@ fn zstd_zip_unpacks() {
     assert_eq!(back, data);
     let _ = fs::remove_dir_all(&tmp);
 }
+
+// The whole install path with a zstd zip: download (a one-shot local web server), sha256 check, unpack, version file.
+#[test]
+fn zstd_install() {
+    use std::io::{Read, Write};
+    let tmp = std::env::temp_dir().join(format!("fl_zsti_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+    let data: Vec<u8> = (0..2_000_000u32).map(|i| (i % 97) as u8 ^ (i >> 13) as u8).collect();
+    let src = tmp.join("Game.x86_64");
+    fs::write(&src, &data).unwrap();
+    let zp = tmp.join("g.zip");
+    assert!(std::process::Command::new(env!("CARGO_BIN_EXE_pack_zst")).arg(&zp).arg(&src).status().unwrap().success());
+    let body = fs::read(&zp).unwrap();
+    let sha = sha256_file(&zp);
+    let srv = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = srv.local_addr().unwrap().port();
+    let h = std::thread::spawn(move || {
+        let (mut s, _) = srv.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let _ = s.read(&mut buf);
+        let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/zip\r\nConnection: close\r\n\r\n", body.len());
+        let _ = s.write_all(&body);
+    });
+    let dir = tmp.join("game");
+    install_into(&dir, "zst_test_download.zip", &format!("http://127.0.0.1:{port}/g.zip"), &sha, "9.9.9", "Game.x86_64", &|_, _| {}).unwrap();
+    h.join().unwrap();
+    assert_eq!(fs::read(dir.join("Game.x86_64")).unwrap(), data);
+    assert_eq!(fs::read_to_string(dir.join("version.txt")).unwrap(), "9.9.9");
+    let _ = fs::remove_dir_all(&tmp);
+}
