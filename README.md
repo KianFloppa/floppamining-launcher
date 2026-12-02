@@ -35,6 +35,10 @@ Download: https://floppamining.com/download/
 - The game and launcher builds are in `builds/` (GitHub Releases can't be created from the AI sessions). Delete builds older than the last 2 to keep the repo small.
 - **Repo size:** git keeps every deleted zip in the history (GitHub blocks at 5 GB). Cleaned with `git filter-repo --path-glob 'builds/*.zip' --invert-paths` in a fresh full clone (`pip install git-filter-repo`), the current zips re-added in one commit, `git push --force-with-lease=main:<old tip>` (2026-11-16: 4.3 GB to 284 MB; 2026-11-20: 4.0 GB to about 650 MB, and again at 1.08 GB and at about 1.09 GB (Floppa Mystery 0.1.16, to about 670 MB); it grows about 2.5 GB a day on busy release days). After a release check `gh api repos/KianFloppa/floppamining-launcher --jq .size` (KB; `du -sh .git` is wrong in shallow clones); above 1 GB, clean the same way (Kian OK'd it). 2026-11-30: about 7.7 GB, cleaned with `.github/workflows/shrink.yml` instead (it needs no big disk here: Actions > Shrink the repo > Run workflow with the builds to keep, download the `shrunk` artifact, `git init --bare`, `git fetch <bundle> main:main`, check the kept files, `git push --force-with-lease=main:<old_tip from the artifact>`): 512 MB left. GitHub's size number updates a while later. After a cleanup: fresh clones, or `git pull --rebase` (never a plain merge pull, it brings the old zips back).
   The game's source code is private; only the builds are here.
+- **Security alerts (checked 2026-12-02):** Dependabot alert 1 (glib < 0.20, medium: unsound `VariantStrIter`
+  iterators) stays open: glib 0.18 comes with gtk 0.18, which tray-icon needs for the Linux tray, and the GTK 3 Rust
+  bindings end at 0.18 (archived). The launcher never uses `VariantStrIter`. The zip alerts (2 to 4) are fixed (zip 9.0.5+).
+  Check with `gh api repos/KianFloppa/floppamining-launcher/dependabot/alerts --jq '.[] | select(.state=="open")'`.
 
 ## Release a new game version (for AI sessions)
 1. In the game repo: bump `config/version`, `godot --headless --path . --export-release "Windows" ../fmbuild/game/FloppaMining.exe`
