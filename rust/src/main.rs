@@ -169,12 +169,16 @@ struct App {
     me_at: Option<Instant>,      // 3.6.0: the last /v1/me try (the name is asked again every 30 s until it is in)
     #[cfg(windows)]
     _tray: Option<tray_icon::TrayIcon>,
+    nudge: u8,
 }
 
 static JUST_UPDATED: OnceLock<bool> = OnceLock::new();
 fn just_updated() -> bool { *JUST_UPDATED.get().unwrap_or(&false) }
 
 fn main() -> eframe::Result<()> {
+    // 3.7.3 (2026-12-03, Kian: with autostart the launcher showed black until reopened): started with Windows (--tray),
+    // wait a little so the desktop and the graphics driver are ready before the window and its GL context are made
+    if std::env::args().any(|a| a == "--tray") { std::thread::sleep(Duration::from_secs(20)); }
     if let Some(s) = arg_val("--site=") { let _ = SITE_URL.set(s); }
     if let Some(s) = arg_val("--api=") { let _ = API_URL.set(s); }
     // one launcher at a time: if one runs already, ask it to show itself (or update) and quit
@@ -296,7 +300,7 @@ impl App {
             settings_open: false, page: Page::None, f_name: String::new(), f_pw: String::new(), f_pw2: String::new(),
             f_msg: String::new(), f_busy: false, acc_id: String::new(), acc_token: String::new(), acc_name: String::new(),
             self_update_ok: !arg("--no-self-update") && !cfg!(debug_assertions), shot: arg_val("--shot="), shot_at: None,
-            hidden: arg("--tray"), quit_at: None, here_at: None, panel_h: 420.0,
+            hidden: arg("--tray"), nudge: 0, quit_at: None, here_at: None, panel_h: 420.0,
             chat: Value::Null, chat_installed: chat_installed(), chat_busy: false, chat_prog: None, chat_click: false, chat_wait: None, chat_icon: None, chat_err: String::new(),
             online: HashMap::new(), online_at: None, menu_open: false, confirm_uninstall: false,
             setup_dir: None, setup_chat: true, setup_desk: true, setup_menu: true, setup_msg: String::new(), me_at: None,
@@ -404,6 +408,7 @@ impl App {
 
     fn show_window(&mut self) {
         self.hidden = false;
+        self.nudge = 3;   // 3.7.3: a 1 px resize after showing makes Windows give the window a fresh picture (no black)
         self.ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         self.ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         self.ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -1154,6 +1159,18 @@ fn wrapped(p: &egui::Painter, pos: Pos2, text: &str, size: f32, col: Color32, wi
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // 3.7.3: after the window was shown, grow it by 1 px and back: Windows then draws it fresh (it stayed black when
+        // the launcher started hidden with Windows and was opened from the tray)
+        if self.nudge > 0 {
+            self.nudge -= 1;
+            if self.nudge > 0 {
+                if let Some(r) = ctx.input(|i| i.viewport().inner_rect) {
+                    let d = if self.nudge == 2 { 1.0 } else { 0.0 };
+                    ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(r.size() + egui::vec2(d, 0.0)));
+                }
+            }
+            ctx.request_repaint();
+        }
         self.pump();
         if ctx.input(|i| i.viewport().close_requested()) {
             if self.cfg.get_bool("win", "tray_on_close", false) && !self.busy {

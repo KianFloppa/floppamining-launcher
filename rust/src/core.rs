@@ -49,16 +49,16 @@ pub const GAMES: [Game; 6] = [
         news: "/launcher/mystery_news.json", exe: "FloppaMystery.exe", site: "https://floppamining.com/download",
         notes: "https://floppamining.com/download/", in_work: true, home: "https://floppamystery.pages.dev",
         kind: "Murder mystery", color: [0xd8, 0xdc, 0xe4] },
-    // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery). 3.7.2
-    // (2026-12-03, Kian: "release"): open beta, shown to everyone (not hidden by "Hide in-work games" any more)
+    // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery). 3.7.2: open
+    // beta, shown to everyone. 3.7.3 (2026-12-03, Kian: "aim and bedwars should be hidden theyre still in-work"): in-work
     Game { id: "bedwars", title: "Floppa Bedwars", tag: "OPEN BETA", dir: "bedwars", manifest: "/launcher/bedwars.json",
         news: "/launcher/bedwars_news.json", exe: "FloppaBedwars.exe", site: "https://floppabedwars.pages.dev",
-        notes: "https://floppabedwars.pages.dev/updates/", in_work: false, home: "https://floppabedwars.pages.dev",
+        notes: "https://floppabedwars.pages.dev/updates/", in_work: true, home: "https://floppabedwars.pages.dev",
         kind: "Team battles", color: [0xff, 0x6b, 0x5e] },
-    // 3.6.3 (2026-11-30): Floppa Aim, the aim trainer (manifest + news on floppamining.com, like Bedwars); shown by default
+    // 3.6.3 (2026-11-30): Floppa Aim, the aim trainer (manifest + news on floppamining.com, like Bedwars); 3.7.3: in-work
     Game { id: "aim", title: "Floppa Aim", tag: "NEW", dir: "aim", manifest: "/launcher/aim.json",
         news: "/launcher/aim_news.json", exe: "FloppaAim.exe", site: "https://floppaaim.pages.dev",
-        notes: "https://floppaaim.pages.dev/updates/", in_work: false, home: "https://floppaaim.pages.dev",
+        notes: "https://floppaaim.pages.dev/updates/", in_work: true, home: "https://floppaaim.pages.dev",
         kind: "Aim trainer", color: [0x3c, 0xd2, 0xff] },
     // 3.7.0 (2026-12-02): Floppa Rivals, the free-for-all arena shooter, early test against bots (manifest + news on
     // floppamining.com, like Aim); in-work: hidden while "Hide in-work games" is on (the default)
