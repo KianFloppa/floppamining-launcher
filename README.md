@@ -72,9 +72,10 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
   then the `mystery` block in the site's `tools/launcher.json` + `python3 tools/build.py` + push.
 - Background: see "Backgrounds" below.
 
-## Floppa Bedwars (launcher 3.5.6, 2026-11-27, early test, in-work)
+## Floppa Bedwars (launcher 3.5.6, 2026-11-27, early test, in-work; open beta since launcher 3.7.2, 2026-12-03)
+- 3.7.2 (Kian: "release"): tag OPEN BETA, not in-work any more (shown to everyone), versions show as "Open beta 0.1.21".
 - Manifest `floppamining.com/launcher/bedwars.json` + news `/launcher/bedwars_news.json`, made by floppatreasure-site
-  `tools/pages.py` from the `bedwars` block of `tools/launcher.json`. Versions show as "Early test 0.1.0".
+  `tools/pages.py` from the `bedwars` block of `tools/launcher.json`. Versions showed as "Early test 0.1.0" until 3.7.1.
 - Installed in `<launcher folder>/bedwars`. Lock port 127.0.0.1:47734 while it runs. Reads Floppa Mining's login file
   when it has none of its own (shared account). Background: floppabedwars.pages.dev's hero (built-in `bg_bedwars.jpg`).
 - Release: in floppabedwars-game bump `config/version` + export presets "Windows" (`FloppaBedwars.exe`, pck embedded)

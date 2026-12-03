@@ -49,11 +49,11 @@ pub const GAMES: [Game; 6] = [
         news: "/launcher/mystery_news.json", exe: "FloppaMystery.exe", site: "https://floppamining.com/download",
         notes: "https://floppamining.com/download/", in_work: true, home: "https://floppamystery.pages.dev",
         kind: "Murder mystery", color: [0xd8, 0xdc, 0xe4] },
-    // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery); in-work: hidden
-    // while "Hide in-work games" is on (the default)
-    Game { id: "bedwars", title: "Floppa Bedwars", tag: "EARLY TEST", dir: "bedwars", manifest: "/launcher/bedwars.json",
+    // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery). 3.7.2
+    // (2026-12-03, Kian: "release"): open beta, shown to everyone (not hidden by "Hide in-work games" any more)
+    Game { id: "bedwars", title: "Floppa Bedwars", tag: "OPEN BETA", dir: "bedwars", manifest: "/launcher/bedwars.json",
         news: "/launcher/bedwars_news.json", exe: "FloppaBedwars.exe", site: "https://floppabedwars.pages.dev",
-        notes: "https://floppabedwars.pages.dev/updates/", in_work: true, home: "https://floppabedwars.pages.dev",
+        notes: "https://floppabedwars.pages.dev/updates/", in_work: false, home: "https://floppabedwars.pages.dev",
         kind: "Team battles", color: [0xff, 0x6b, 0x5e] },
     // 3.6.3 (2026-11-30): Floppa Aim, the aim trainer (manifest + news on floppamining.com, like Bedwars); shown by default
     Game { id: "aim", title: "Floppa Aim", tag: "NEW", dir: "aim", manifest: "/launcher/aim.json",
@@ -342,7 +342,7 @@ fn vname_old(v: &str) -> String {
 pub fn vname_for(game_id: &str, v: &str) -> String {
     match game_id {
         "mystery" => format!("Open beta {v}"),
-        "bedwars" => format!("Early test {v}"),
+        "bedwars" => format!("Open beta {v}"),   // 3.7.2 (was "Early test")
         "aim" => format!("Version {v}"),
         "rivals" => format!("Early test {v}"),
         "felony" => vname_old(v),
