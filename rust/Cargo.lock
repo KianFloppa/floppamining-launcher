@@ -915,7 +915,7 @@ dependencies = [
 
 [[package]]
 name = "floppa-launcher"
-version = "3.8.0"
+version = "3.9.0"
 dependencies = [
  "eframe",
  "egui",
@@ -935,6 +935,7 @@ dependencies = [
  "winreg",
  "winresource",
  "zip",
+ "zstd",
 ]
 
 [[package]]

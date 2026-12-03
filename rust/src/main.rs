@@ -61,6 +61,8 @@ fn news_thumb(url: &str) -> Option<image::RgbaImage> {
 fn abs(u: &str) -> String { if u.starts_with("http") { u.to_string() } else { format!("{}{u}", site()) } }
 
 enum Msg {
+    /// 3.9.0: what an update by file really downloads ("game@version", bytes)
+    Need(String, u64),
     ChatAsk,   // 3.4: FloppaChat's "Update now": it closes, then we update it and open it again
     Manifest { id: String, data: Option<Value>, play: bool },
     News { gen: u32, items: Vec<Value> },
@@ -172,6 +174,8 @@ struct App {
     #[cfg(windows)]
     _tray: Option<tray_icon::TrayIcon>,
     nudge: u8,
+    /// 3.9.0: "game@version" -> what its update by file downloads (the size shown next to UPDATE)
+    need: std::collections::HashMap<String, u64>,
 }
 
 static JUST_UPDATED: OnceLock<bool> = OnceLock::new();
@@ -301,7 +305,7 @@ impl App {
             settings_open: false, page: Page::None, f_name: String::new(), f_pw: String::new(), f_pw2: String::new(),
             f_msg: String::new(), f_busy: false, acc_id: String::new(), acc_token: String::new(), acc_name: String::new(),
             self_update_ok: !arg("--no-self-update") && !cfg!(debug_assertions), shot: arg_val("--shot="), shot_at: None,
-            hidden: arg("--tray"), nudge: 0, quit_at: None, here_at: None, panel_h: 420.0,
+            hidden: arg("--tray"), nudge: 0, need: Default::default(), quit_at: None, here_at: None, panel_h: 420.0,
             chat: Value::Null, chat_installed: chat_installed(), chat_busy: false, chat_prog: None, chat_click: false, chat_wait: None, chat_icon: None, chat_err: String::new(),
             online: HashMap::new(), online_at: None, menu_open: false, confirm_uninstall: false,
             setup_dir: None, setup_chat: true, setup_desk: true, setup_menu: true, setup_msg: String::new(), me_at: None,
@@ -514,6 +518,7 @@ impl App {
             let lx = d.get("linux")?.as_object()?;
             if !lx.contains_key("url") { return None; }
             m.as_object_mut()?.remove("zst"); // the Windows build's zstd zip is not for Linux
+            m.as_object_mut()?.remove("files"); // nor its files (3.9.0): Linux has its own list in its block
             for (k, v) in lx { m[k] = v.clone(); }
         }
         if let Some(z) = m.get("zst").cloned() {
@@ -596,10 +601,23 @@ impl App {
         self.installed = installed_version(&self.cur, self.exe_name());
         self.check_failed = false;
         let g = d["game"].as_str().unwrap_or("").to_string();
+        if self.installed != g && !self.installed.is_empty() && (self.busy || self.game_running) {
+            // 3.9.0: the update waits (the game is open): work out what it will download, in the background
+            if let Some((_, files)) = parse_files(&d["files"]) {
+                let (tx, ctx, dir, key) = (self.tx.clone(), self.ctx.clone(), game_dir(&self.cur), format!("{}@{}", self.cur, g));
+                if !self.need.contains_key(&key) {
+                    std::thread::spawn(move || {
+                        let bytes = files_needed(&dir, &files, false).iter().map(|f| f.zsize).sum();
+                        let _ = tx.send(Msg::Need(key, bytes));
+                        ctx.request_repaint();
+                    });
+                }
+            }
+        }
         if !self.busy && !self.game_running && self.installed != g {
             // 3.5.5 (Kian 2026-11-26: "shouldnt the question of install place be asked before it auto places itself
             // in share?"): the very first install on Linux asks for the folder first, nothing is downloaded before
-            if self.needs_folder_ask() { self.ask_folder = true; } else { self.start_download(); } // install / update the game right away
+            if self.needs_folder_ask() { self.ask_folder = true; } else { self.start_download(false); } // install / update the game right away
         }
     }
 
@@ -695,10 +713,13 @@ impl App {
         if self.chat_installed.is_empty() { "Get FloppaChat".into() } else if self.chat_update() { "FloppaChat · update".into() } else { "FloppaChat".into() }
     }
 
-    fn start_download(&mut self) {
+    /// repair (Settings → Repair): every file of the game is checked again, not only what files.json says changed.
+    fn start_download(&mut self, repair: bool) {
         let m = self.manifest.clone();
         let (url, sha, ver) = (m["url"].as_str().unwrap_or("").to_string(), m["sha256"].as_str().unwrap_or("").to_string(), m["game"].as_str().unwrap_or("").to_string());
         if url.is_empty() { return; }
+        // 3.9.0: the build as a list of files: only the ones that changed are downloaded (else the whole zip as before)
+        let by_file = parse_files(&m["files"]);
         self.busy = true;
         self.progress = Some((0, m["size"].as_u64().unwrap_or(0)));
         self.speed = 0.0;
@@ -714,7 +735,10 @@ impl App {
                     ctx.request_repaint();
                 }
             };
-            let result = install(&id, &url, &sha, &ver, &exe, &p);
+            let result = match &by_file {
+                Some((base, files)) => install_files(&game_dir(&id), base, files, &ver, &exe, repair, &p),
+                None => install(&id, &url, &sha, &ver, &exe, &p),
+            };
             let _ = tx.send(Msg::Installed { id, result });
             ctx.request_repaint();
         });
@@ -1004,6 +1028,7 @@ impl App {
                         Some(Some(dir)) => self.set_install_folder(Some(dir)),
                     }
                 }
+                Msg::Need(key, bytes) => { self.need.insert(key, bytes); }
                 Msg::Installed { id, result } => {
                     self.busy = false;
                     self.progress = None;
@@ -1062,7 +1087,7 @@ impl App {
                 if !run {
                     self.load_account(); // the game may have logged in or out
                     let g = self.manifest["game"].as_str().unwrap_or("").to_string();
-                    if !self.manifest.is_null() && self.installed != g { self.start_download(); } // an update came out while the game was open
+                    if !self.manifest.is_null() && self.installed != g { self.start_download(false); } // an update came out while the game was open
                 }
             }
         }
@@ -1099,7 +1124,13 @@ impl App {
         let online = self.manifest["game"].as_str().unwrap_or("");
         if self.installed.is_empty() || online != self.installed {
             let s = if self.status.starts_with("The ") || self.status.starts_with("Couldn") { self.status.clone() }
-                else { format!("{} ({})", vname_for(&self.cur, online), mb(self.manifest["size"].as_u64().unwrap_or(0))) };
+                else {
+                    // 3.9.0: an update by file downloads only what changed
+                    let size = self.need.get(&format!("{}@{}", self.cur, online)).copied().or_else(|| {
+                        parse_files(&self.manifest["files"]).filter(|_| self.installed.is_empty()).map(|(_, f)| f.iter().map(|x| x.zsize).sum())
+                    }).unwrap_or(self.manifest["size"].as_u64().unwrap_or(0));
+                    format!("{} ({})", vname_for(&self.cur, online), mb(size))
+                };
             return (if self.installed.is_empty() { "INSTALL".into() } else { "UPDATE".into() }, true, s);
         }
         let s = if self.status.contains("installed") || self.status.starts_with("Starting") || self.status.starts_with("Everything") || self.status.starts_with("The game couldn't") { self.status.clone() } else { "Up to date. Ready to play".into() };
@@ -1415,7 +1446,7 @@ impl App {
         let pr = Rect::from_min_size(Pos2::new(804.0, 552.0), Vec2::new(250.0, 66.0));
         if button(ui, pr, &btn_text, 30.0, Look::Gold, btn_on).clicked() {
             if self.manifest.is_null() || self.installed.is_empty() || online != self.installed {
-                if self.manifest.is_null() { self.on_play(); } else if self.needs_folder_ask() { self.ask_folder = true; } else { self.start_download(); }
+                if self.manifest.is_null() { self.on_play(); } else if self.needs_folder_ask() { self.ask_folder = true; } else { self.start_download(false); }
             } else {
                 self.on_play();
             }
@@ -1571,7 +1602,7 @@ impl App {
                 if on { let _ = make_shortcut(key); }
             }
             if self.setup_chat && self.chat_installed.is_empty() && !self.chat.is_null() && !self.chat_busy { self.chat_install(false); }
-            self.start_download();
+            self.start_download(false);
         }
     }
 
@@ -1692,7 +1723,7 @@ impl App {
                 match id {
                     0 => { self.settings_open = false; self.check_now(); }
                     1 => { self.settings_open = false; open_folder(&game_dir(&self.cur)); }
-                    2 => { self.settings_open = false; if !self.manifest.is_null() { self.start_download(); } }
+                    2 => { self.settings_open = false; if !self.manifest.is_null() { self.start_download(true); } }
                     3 => { self.settings_open = false; self.confirm_uninstall = true; }
                     4 => {
                         self.settings_open = false;

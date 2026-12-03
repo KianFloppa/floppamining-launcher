@@ -567,6 +567,189 @@ pub fn install(id: &str, url: &str, sha: &str, version: &str, exe: &str, progres
     install_into(&game_dir(id), "download.zip", url, sha, version, exe, progress)
 }
 
+// ---------------------------------------------------------------- 3.9.0: updates by file
+// Kian 2026-12-03 ("continue improve everything in optimization"): a build is a list of files (the manifest's "files":
+// {"base": url, "list": [{path, size, sha256, zsize}]}). Each file is a zstd blob named after its sha256
+// (`<base><sha256>.zst`), shared by every version that has the very same file. The launcher only downloads the files
+// whose sha256 differs from what the game folder holds: the engine (exe), the Rust library and the music don't change
+// with most updates, so an update is the game data (~10 MB) instead of the whole build (~60 MB).
+
+/// One file of a build: where it goes in the game folder, its size and sha256 unpacked, the size of its blob.
+#[derive(Clone, Debug)]
+pub struct GameFile {
+    pub path: String,
+    pub size: u64,
+    pub sha256: String,
+    pub zsize: u64,
+}
+
+/// The manifest's "files" block: (blob base url, files). None when it is missing or anything in it looks wrong (then
+/// the launcher takes the zip as before).
+pub fn parse_files(v: &serde_json::Value) -> Option<(String, Vec<GameFile>)> {
+    let base = v.get("base")?.as_str()?.to_string();
+    // https only (the local test site of --site=http://127.0.0.1:... too); every file is checked by its sha256 anyway
+    if !(base.starts_with("https://") || base.starts_with("http://127.0.0.1:") || base.starts_with("http://localhost:")) {
+        return None;
+    }
+    let mut out = Vec::new();
+    for e in v.get("list")?.as_array()? {
+        let path = e.get("path")?.as_str()?.to_string();
+        // only plain relative paths inside the game folder (no "..", no root, no drive)
+        if path.is_empty() || !Path::new(&path).components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+            return None;
+        }
+        let sha = e.get("sha256")?.as_str()?.to_lowercase();
+        if sha.len() != 64 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let size = e.get("size")?.as_u64()?;
+        let zsize = e.get("zsize").and_then(|v| v.as_u64()).unwrap_or(size);
+        out.push(GameFile { path, size, sha256: sha, zsize });
+    }
+    if out.is_empty() { None } else { Some((base, out)) }
+}
+
+/// files.json in the game folder: path -> sha256 of the files the launcher put there (and checked).
+const FILE_INDEX: &str = "files.json";
+
+fn read_index(dir: &Path) -> BTreeMap<String, String> {
+    fs::read_to_string(dir.join(FILE_INDEX)).ok()
+        .and_then(|t| serde_json::from_str::<BTreeMap<String, String>>(&t).ok())
+        .unwrap_or_default()
+}
+
+fn write_index(dir: &Path, idx: &BTreeMap<String, String>) -> Result<(), String> {
+    let t = serde_json::to_string_pretty(idx).unwrap_or_default();
+    fs::write(dir.join(FILE_INDEX), t).map_err(|_| "Couldn't finish installing.".to_string())
+}
+
+/// The files of `files` that the game folder doesn't hold yet (missing, other size or other sha256). Without `full`,
+/// a file files.json lists with the same sha256 and the same size counts as there; otherwise (or with `full`, for
+/// Repair) it is hashed. What was hashed and matches goes into files.json, so the next check is quick.
+pub fn files_needed(dir: &Path, files: &[GameFile], full: bool) -> Vec<GameFile> {
+    let mut idx = read_index(dir);
+    let mut learned = false;
+    let mut need = Vec::new();
+    for f in files {
+        let p = dir.join(&f.path);
+        let len = fs::metadata(&p).map(|m| m.len()).ok();
+        if len != Some(f.size) {
+            need.push(f.clone());
+            continue;
+        }
+        if !full && idx.get(&f.path) == Some(&f.sha256) {
+            continue;
+        }
+        if sha256_file(&p) == f.sha256 {
+            if idx.get(&f.path) != Some(&f.sha256) {
+                idx.insert(f.path.clone(), f.sha256.clone());
+                learned = true;
+            }
+        } else {
+            idx.remove(&f.path);
+            learned = true;
+            need.push(f.clone());
+        }
+    }
+    if learned && dir.exists() {
+        let _ = write_index(dir, &idx);
+    }
+    need
+}
+
+/// Unpack one downloaded blob to `out`, checking size and sha256 on the way.
+fn unpack_blob(blob: &Path, out: &Path, f: &GameFile) -> Result<(), String> {
+    let damaged = || "The download was damaged. Click to try again.".to_string();
+    let inp = fs::File::open(blob).map_err(|_| "The download couldn't be opened.".to_string())?;
+    let mut dec = zstd::stream::read::Decoder::new(inp).map_err(|_| damaged())?;
+    if let Some(p) = out.parent() {
+        fs::create_dir_all(p).map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    }
+    let mut w = fs::File::create(out).map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    let mut h = Sha256::new();
+    let mut n = 0u64;
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let k = dec.read(&mut buf).map_err(|_| damaged())?;
+        if k == 0 {
+            break;
+        }
+        n += k as u64;
+        if n > f.size {
+            return Err(damaged());
+        }
+        h.update(&buf[..k]);
+        w.write_all(&buf[..k]).map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    }
+    w.flush().map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    let got: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    if n != f.size || got != f.sha256 {
+        return Err(damaged());
+    }
+    Ok(())
+}
+
+/// Bring the game folder to `files`: download the blobs of the files that differ into `<folder>_dl`, unpack and check
+/// each one there, then move them into the game folder (only after all of them arrived whole), remove files an earlier
+/// install by file put there that this build no longer has, write files.json and version.txt. An update stopped
+/// half way leaves a mix of old and new files and the old version.txt: the next try finds what still differs.
+/// `full` (Repair): hash every file instead of trusting files.json. Runs on a worker thread.
+pub fn install_files(dir: &Path, base: &str, files: &[GameFile], version: &str, exe: &str, full: bool,
+                     progress: &dyn Fn(u64, u64)) -> Result<(), String> {
+    let need = files_needed(dir, files, full);
+    let total: u64 = need.iter().map(|f| f.zsize.max(1)).sum();
+    progress(0, total);
+    let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("game").to_string();
+    let stage = dir.with_file_name(format!("{name}_dl"));
+    let _ = fs::remove_dir_all(&stage);
+    if !need.is_empty() {
+        fs::create_dir_all(&stage).map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    }
+    let mut done = 0u64;
+    for f in &need {
+        let blob = stage.join(format!("{}.zst", f.sha256));
+        let url = format!("{base}{}.zst", f.sha256);
+        let before = done;
+        let r = download(&url, &blob, &|g, _| progress(before + g.min(f.zsize.max(1)), total))
+            .and_then(|_| unpack_blob(&blob, &stage.join("files").join(&f.path), f));
+        let _ = fs::remove_file(&blob);
+        if let Err(e) = r {
+            let _ = fs::remove_dir_all(&stage);
+            return Err(e);
+        }
+        done += f.zsize.max(1);
+        progress(done, total);
+    }
+    fs::create_dir_all(dir).map_err(|_| "Couldn't write the game files (is there enough space?).".to_string())?;
+    let mut idx = read_index(dir);
+    for f in &need {
+        let to = dir.join(&f.path);
+        if let Some(p) = to.parent() {
+            let _ = fs::create_dir_all(p);
+        }
+        if fs::rename(stage.join("files").join(&f.path), &to).is_err() {
+            let _ = write_index(dir, &idx);
+            let _ = fs::remove_dir_all(&stage);
+            return Err("Couldn't finish installing. Is the game still open?".into());
+        }
+        idx.insert(f.path.clone(), f.sha256.clone());
+    }
+    let _ = fs::remove_dir_all(&stage);
+    // files an earlier install by file put there that this build doesn't have any more (never other files)
+    let keep: std::collections::BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
+    for old in idx.keys().filter(|p| !keep.contains(p.as_str())).cloned().collect::<Vec<_>>() {
+        let p = dir.join(&old);
+        if Path::new(&old).components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+            let _ = fs::remove_file(&p);
+        }
+        idx.remove(&old);
+    }
+    write_index(dir, &idx)?;
+    set_runnable(&dir.join(exe));
+    fs::write(dir.join("version.txt"), version).map_err(|_| "Couldn't finish installing.".to_string())?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------- FloppaChat (3.2): an app next to the games, not a game
 // The chat of the Floppa games (repo floppachat, desktop/). Its own manifest, its own folder, its own button in the top
 // bar; it never shows in the game switcher. It holds CHAT_PORT while it runs ("show" there brings it to the front).
@@ -901,5 +1084,141 @@ mod date_tests {
         assert_eq!(days_from_civil(2026, 11, 18), 20775);
         assert_eq!(short_date("2020-03-05"), "5 Mar 2020");
         assert_eq!(short_date("bad"), "bad");
+    }
+}
+
+#[cfg(test)]
+mod file_update_tests {
+    //! 3.9.0: updates by file against a tiny local web server: a first install, an update that changes one file and
+    //! drops one, a damaged blob (the game folder stays as it was), Repair after a file was changed by hand.
+    use super::*;
+    use std::collections::HashMap;
+    use std::io::{BufRead, BufReader};
+    use std::net::TcpListener;
+    use std::sync::{Arc, Mutex};
+
+    fn hex(b: &[u8]) -> String {
+        Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    struct Server {
+        base: String,
+        blobs: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+        hits: Arc<Mutex<Vec<String>>>,
+    }
+
+    fn server() -> Server {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://127.0.0.1:{}/blobs/", l.local_addr().unwrap().port());
+        let blobs: Arc<Mutex<HashMap<String, Vec<u8>>>> = Arc::default();
+        let hits: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (b2, h2) = (blobs.clone(), hits.clone());
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut line = String::new();
+                let _ = r.read_line(&mut line);
+                loop {
+                    let mut h = String::new();
+                    if r.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" { break; }
+                }
+                let path = line.split_whitespace().nth(1).unwrap_or("").to_string();
+                let name = path.rsplit('/').next().unwrap_or("").to_string();
+                h2.lock().unwrap().push(name.clone());
+                let body = b2.lock().unwrap().get(&name).cloned();
+                match body {
+                    Some(b) => {
+                        let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", b.len());
+                        let _ = s.write_all(&b);
+                    }
+                    None => { let _ = write!(s, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); }
+                }
+            }
+        });
+        Server { base, blobs, hits }
+    }
+
+    /// a build: (path, content) -> the file list, with each blob put on the server
+    fn build(sv: &Server, files: &[(&str, Vec<u8>)]) -> Vec<GameFile> {
+        files.iter().map(|(p, data)| {
+            let sha = hex(data);
+            let z = zstd::stream::encode_all(&data[..], 19).unwrap();
+            let f = GameFile { path: p.to_string(), size: data.len() as u64, sha256: sha.clone(), zsize: z.len() as u64 };
+            sv.blobs.lock().unwrap().insert(format!("{sha}.zst"), z);
+            f
+        }).collect()
+    }
+
+    fn big(seed: u8, n: usize) -> Vec<u8> {
+        (0..n).map(|i| (i as u32).wrapping_mul(2654435761).to_le_bytes()[(i % 4)] ^ seed).collect()
+    }
+
+    #[test]
+    fn install_update_damage_repair() {
+        let sv = server();
+        let root = std::env::temp_dir().join(format!("fl_files_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dir = root.join("mining");
+        let exe = big(1, 3_000_000);
+        let music = big(2, 1_500_000);
+        let v1 = build(&sv, &[("Game.exe", exe.clone()), ("Game.pck", big(3, 800_000)), ("music/song.ogg", music.clone()), ("old.txt", b"bye".to_vec())]);
+        let got: Mutex<u64> = Mutex::new(0);
+        let p = |g: u64, _t: u64| { *got.lock().unwrap() = g; };
+
+        // 1. first install: everything comes
+        install_files(&dir, &sv.base, &v1, "2.0.1", "Game.exe", false, &p).unwrap();
+        assert_eq!(fs::read(dir.join("Game.exe")).unwrap(), exe);
+        assert_eq!(fs::read(dir.join("music/song.ogg")).unwrap(), music);
+        assert_eq!(fs::read_to_string(dir.join("version.txt")).unwrap(), "2.0.1");
+        assert_eq!(sv.hits.lock().unwrap().len(), 4);
+        assert!(!root.join("mining_dl").exists(), "the staging folder is gone");
+
+        // 2. an update: only the pack changed, old.txt is gone in the new build: one download, old.txt removed
+        sv.hits.lock().unwrap().clear();
+        let pck2 = big(4, 900_000);
+        let v2 = build(&sv, &[("Game.exe", exe.clone()), ("Game.pck", pck2.clone()), ("music/song.ogg", music.clone())]);
+        assert_eq!(files_needed(&dir, &v2, false).len(), 1);
+        install_files(&dir, &sv.base, &v2, "2.0.2", "Game.exe", false, &p).unwrap();
+        assert_eq!(sv.hits.lock().unwrap().clone(), vec![format!("{}.zst", v2[1].sha256)]);
+        assert_eq!(fs::read(dir.join("Game.pck")).unwrap(), pck2);
+        assert!(!dir.join("old.txt").exists(), "a file the new build doesn't have is removed");
+        assert_eq!(fs::read_to_string(dir.join("version.txt")).unwrap(), "2.0.2");
+
+        // 3. a damaged blob: an error, and the game folder is exactly as before (version and files)
+        let pck3 = big(5, 900_000);
+        let v3 = build(&sv, &[("Game.exe", exe.clone()), ("Game.pck", pck3.clone()), ("music/song.ogg", music.clone())]);
+        let key = format!("{}.zst", v3[1].sha256);
+        let bad = zstd::stream::encode_all(&big(9, 900_000)[..], 3).unwrap();
+        sv.blobs.lock().unwrap().insert(key.clone(), bad);
+        assert!(install_files(&dir, &sv.base, &v3, "2.0.3", "Game.exe", false, &p).is_err());
+        assert_eq!(fs::read(dir.join("Game.pck")).unwrap(), pck2);
+        assert_eq!(fs::read_to_string(dir.join("version.txt")).unwrap(), "2.0.2");
+        // a blob that isn't there at all (404): an error too
+        sv.blobs.lock().unwrap().remove(&key);
+        assert!(install_files(&dir, &sv.base, &v3, "2.0.3", "Game.exe", false, &p).is_err());
+        assert_eq!(fs::read_to_string(dir.join("version.txt")).unwrap(), "2.0.2");
+
+        // 4. a file changed by hand (same size): the quick check trusts files.json, Repair finds it and fixes it
+        let mut m = music.clone();
+        m[10] ^= 0xff;
+        fs::write(dir.join("music/song.ogg"), &m).unwrap();
+        assert!(files_needed(&dir, &v2, false).is_empty());
+        sv.hits.lock().unwrap().clear();
+        install_files(&dir, &sv.base, &v2, "2.0.2", "Game.exe", true, &p).unwrap();
+        assert_eq!(sv.hits.lock().unwrap().len(), 1);
+        assert_eq!(fs::read(dir.join("music/song.ogg")).unwrap(), music);
+
+        // 5. a game folder from a zip install (no files.json): the files that match are found by hashing, not downloaded
+        fs::remove_file(dir.join(FILE_INDEX)).unwrap();
+        assert!(files_needed(&dir, &v2, false).is_empty());
+        assert!(dir.join(FILE_INDEX).exists(), "what was hashed is remembered");
+
+        // 6. paths that leave the folder are refused (the zip is taken instead)
+        let j = serde_json::json!({"base": sv.base, "list": [{"path": "../evil", "size": 1, "sha256": "a".repeat(64)}]});
+        assert!(parse_files(&j).is_none());
+        let j = serde_json::json!({"base": "http://example.com/", "list": [{"path": "a", "size": 1, "sha256": "a".repeat(64)}]});
+        assert!(parse_files(&j).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 }

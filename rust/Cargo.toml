@@ -1,6 +1,6 @@
 [package]
 name = "floppa-launcher"
-version = "3.8.0"
+version = "3.9.0"
 edition = "2021"
 description = "Floppa Launcher: installs, updates and starts the Floppa games"
 build = "build.rs"
@@ -18,6 +18,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 3.7.1: zstd too (game zips ~19 % smaller, unpacked about as fast); deflate stays for older zips
 zip = { version = "9", default-features = false, features = ["deflate", "zstd"] }
+# 3.9.0: updates by file, each file a zstd blob (the same zstd zip already uses)
+zstd = { version = "0.14", default-features = false }
 sha2 = "0.10"
 open = "5"
 notify-rust = "4"

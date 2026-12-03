@@ -263,3 +263,18 @@ Picture mode: `--open=folder --shot=/tmp/x.png`. Code: `needs_folder_ask`, `draw
   Latin, Latin Extended and Cyrillic: 70 KB) first for Polish, Ukrainian and Russian.
 - Not translated: game names, patch note titles (from the website), server error texts.
 - Test: `FloppaLauncher --lang=ru --open=settings --shot=/tmp/x.png`; `cargo test i18n`.
+
+## Updates by file (launcher 3.9.0, 2026-12-03, Kian: "continue improve everything in optimization")
+- A build is a list of files in the manifest: `"files": {"base": ".../builds/files/", "list": [{path, size, sha256,
+  zsize}]}` (Windows at the top level, Linux in the `linux` block). Each file is a zstd blob `builds/files/<sha256>.zst`,
+  made once by the game's tools/release.py (`pack_zst --blob`, which checks the blob unpacks to the same bytes) and
+  shared by every version that has the same file.
+- The launcher (core.rs `install_files`) downloads only the files whose sha256 differs from the game folder: the
+  engine (exe), the Rust library and the songs (music/) stay the same in most updates, so an update is the game's
+  pack (~10 MB) instead of the whole build (~60 MB). `files.json` in the game folder remembers what is there; Repair
+  hashes every file. Everything arrives in `<game>_dl` first and is checked (size + sha256) before it replaces
+  anything; a stopped update leaves the old version.txt and the next try finds what still differs. Only files that an
+  earlier update by file put there are ever removed.
+- Launchers before 3.9.0 keep using the zips (`url`, `zst`), which hold the same files.
+- Tests: `cargo test --release --bin FloppaLauncher file_update` (local web server: install, update, damaged and
+  missing blob, Repair, a zip-installed folder); the real launcher against a test site: `--site=http://127.0.0.1:8124`.
