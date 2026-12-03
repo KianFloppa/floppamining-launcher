@@ -5,8 +5,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod core;
+mod i18n;
 
 use crate::core::*;
+use crate::i18n::tr;
 use eframe::egui::{self, Align2, Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -230,10 +232,6 @@ impl App {
                 if let RawWindowHandle::Win32(w) = h.as_raw() { HWND.store(w.hwnd.get(), std::sync::atomic::Ordering::Relaxed); }
             }
         }
-        let mut fonts = egui::FontDefinitions::default();
-        fonts.font_data.insert("sniglet".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/Sniglet-Regular.ttf"))));
-        fonts.families.get_mut(&FontFamily::Proportional).unwrap().insert(0, "sniglet".into());
-        ctx.set_fonts(fonts);
         ctx.set_visuals(egui::Visuals::dark());
         let (tx, rx) = channel();
         // messages from the game or a second launcher: "show" or "update"
@@ -266,6 +264,9 @@ impl App {
             });
         }
         let mut cfg = Cfg::load(data_dir().join("launcher.cfg"));
+        // 3.8.0: the language ("auto" = the system's; --lang=de for tests), then the fonts that have its letters
+        i18n::set(&arg_val("--lang=").unwrap_or_else(|| cfg.get_str("launcher", "lang", "auto")));
+        apply_fonts(&ctx);
         // 3.5.4: where the games are installed (Settings, or --install-dir=/a/folder once; "" = the default again)
         if let Some(d) = arg_val("--install-dir=") {
             let ok = d.is_empty() || check_install_dir(std::path::Path::new(&d)).is_ok();
@@ -338,7 +339,7 @@ impl App {
         let Some(img) = img else { return };
         let Ok(icon) = tray_icon::Icon::from_rgba(img.clone().into_raw(), img.width(), img.height()) else { return };
         let menu = Menu::new();
-        let items = [MenuItem::new("Open", true, None), MenuItem::new("Play", true, None), MenuItem::new("Check for updates", true, None), MenuItem::new("Quit", true, None)];
+        let items = [MenuItem::new(tr("Open"), true, None), MenuItem::new(tr("Play"), true, None), MenuItem::new(tr("Check for updates"), true, None), MenuItem::new(tr("Quit"), true, None)];
         let _ = menu.append(&items[0]);
         let _ = menu.append(&items[1]);
         let _ = menu.append(&items[2]);
@@ -393,7 +394,7 @@ impl App {
                 let item = |label: &str, n: u8| -> ksni::MenuItem<Self> {
                     StandardItem { label: label.into(), activate: Box::new(move |t: &mut T| t.send(Msg::Tray(n))), ..Default::default() }.into()
                 };
-                vec![item("Open", 0), item("Play", 1), item("Check for updates", 2), ksni::MenuItem::Separator, item("Quit", 3)]
+                vec![item(&tr("Open"), 0), item(&tr("Play"), 1), item(&tr("Check for updates"), 2), ksni::MenuItem::Separator, item(&tr("Quit"), 3)]
             }
         }
         let t = T { tx: self.tx.clone(), ctx: self.ctx.clone() };
@@ -1109,6 +1110,30 @@ impl App {
 // ---------------------------------------------------------------- drawing helpers
 fn font(size: f32) -> FontId { FontId::new(size, FontFamily::Proportional) }
 
+/// 3.8.0: Sniglet (the Floppa font) first for English and German; for Polish, Ukrainian and Russian Nunito first,
+/// a rounded font with their letters (built in, 70 KB). Each is the other's fallback (the language names in the
+/// settings always show).
+fn apply_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert("sniglet".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/Sniglet-Regular.ttf"))));
+    fonts.font_data.insert("nunito".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/Nunito-Bold.ttf"))));
+    let fam = fonts.families.get_mut(&FontFamily::Proportional).unwrap();
+    let order = if i18n::needs_wide_font() { ["nunito", "sniglet"] } else { ["sniglet", "nunito"] };
+    fam.insert(0, order[1].into());
+    fam.insert(0, order[0].into());
+    ctx.set_fonts(fonts);
+}
+
+/// 3.8.0: painter text in the launcher's language (the text is looked up in i18n.txt; unknown text stays as it is)
+trait TrText {
+    fn t(&self, pos: Pos2, align: Align2, text: impl ToString, f: FontId, col: Color32) -> Rect;
+}
+impl TrText for egui::Painter {
+    fn t(&self, pos: Pos2, align: Align2, text: impl ToString, f: FontId, col: Color32) -> Rect {
+        self.text(pos, align, tr(&text.to_string()), f, col)
+    }
+}
+
 fn outlined(p: &egui::Painter, pos: Pos2, text: &str, size: f32, col: Color32, outline: f32) {
     let f = font(size);
     for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0), (-0.7, -0.7), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7)] {
@@ -1135,7 +1160,10 @@ fn button(ui: &mut egui::Ui, rect: Rect, text: &str, size: f32, look: Look, enab
     };
     let rad = if matches!(look, Look::Gold) && rect.height() > 60.0 { 14 } else { 10 };
     p.rect(rect, CornerRadius::same(rad), fill, stroke, StrokeKind::Inside);
-    p.text(rect.center(), Align2::CENTER_CENTER, text, font(size), col);
+    let text = tr(text);
+    let mut sz = size;
+    while sz > size * 0.6 && p.layout_no_wrap(text.clone(), font(sz), col).size().x > rect.width() - 14.0 { sz -= 1.0; }
+    p.text(rect.center(), Align2::CENTER_CENTER, text, font(sz), col);
     if hover { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
     r
 }
@@ -1151,7 +1179,7 @@ fn wrapped_max(p: &egui::Painter, pos: Pos2, text: &str, size: f32, col: Color32
 }
 
 fn wrapped(p: &egui::Painter, pos: Pos2, text: &str, size: f32, col: Color32, width: f32) -> f32 {
-    let g = p.layout(text.to_string(), font(size), col, width);
+    let g = p.layout(tr(text), font(size), col, width);
     let h = g.size().y;
     p.galley(pos, g, col);
     h
@@ -1246,9 +1274,9 @@ impl App {
         let has_menu = shown.len() > 1;   // one game showing: no arrow, no menu
         let gear = Rect::from_min_size(Pos2::new(1068.0 - 46.0, 27.0), Vec2::new(46.0, 40.0));
         if button(ui, gear, "⚙", 20.0, Look::Dark, true).clicked() { self.settings_open = !self.settings_open; self.menu_open = false; }
-        let acc_text = if !self.acc_name.is_empty() { format!("👤 {}", self.acc_name) } else if !self.acc_id.is_empty() { "👤 ...".into() } else { "Log in".into() };
+        let acc_text = if !self.acc_name.is_empty() { format!("👤 {}", self.acc_name) } else if !self.acc_id.is_empty() { "👤 ...".into() } else { tr("Log in") };
         // 3.4.1: FloppaChat's button has its icon left of the text (room made with spaces, the text stays centred)
-        let row: [(String, u8); 4] = [("Patch notes".into(), 2), ("Website".into(), 0), (format!("        {}", self.chat_label()), 3), (acc_text, 1)];
+        let row: [(String, u8); 4] = [(tr("Patch notes"), 2), (tr("Website"), 0), (format!("        {}", tr(&self.chat_label())), 3), (acc_text, 1)];
         let gap = 12.0;
         let widths: Vec<f32> = row.iter().map(|(t, _)| p.layout_no_wrap(t.clone(), font(17.0), Color32::WHITE).size().x + 28.0).collect();
         let right_start = gear.min.x - gap - widths.iter().sum::<f32>() - gap * (row.len() as f32 - 1.0);
@@ -1272,7 +1300,7 @@ impl App {
                 } else if self.chat_update() {
                     format!("FloppaChat {} is out (you have {}). It updates by itself while FloppaChat is closed, or now when you click.", self.chat["version"].as_str().unwrap_or(""), self.chat_installed)
                 } else { format!("Open FloppaChat {}", self.chat_installed) };
-                resp.on_hover_text(tip)
+                resp.on_hover_text(tr(&tip))
             } else { resp };
             if resp.clicked() {
                 match kind {
@@ -1299,17 +1327,17 @@ impl App {
             p.line_segment([c + Vec2::new(-6.0, -3.0 * d), c + Vec2::new(0.0, 3.0 * d)], st);
             p.line_segment([c + Vec2::new(0.0, 3.0 * d), c + Vec2::new(6.0, -3.0 * d)], st);
             if resp.hovered() && !self.busy { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
-            let resp = if self.busy { resp.on_hover_text("Wait until the download is done to switch games") } else { resp.on_hover_text("Switch game") };
+            let resp = if self.busy { resp.on_hover_text(tr("Wait until the download is done to switch games")) } else { resp.on_hover_text(tr("Switch game")) };
             if resp.clicked() { self.menu_open = !self.menu_open; self.settings_open = false; }
             lx = arrow.max.x + 14.0;
         }
         if let Some(n) = self.online.get(g.id).copied() {
-            let text = format!("{n} {} in-game", if n == 1 { "player" } else { "players" });
+            let text = tr(&format!("{} in-game", i18n::count(n as u64, "player")));
             let w = p.layout_no_wrap(text.clone(), font(16.0), Color32::WHITE).size().x + 16.0;
             // next to the title while it fits before the buttons, else under it
             let at = if lx + w <= right_start - 12.0 { Pos2::new(lx, 45.0) } else { Pos2::new(34.0, 74.0) };
             p.circle_filled(at + Vec2::new(5.0, 0.0), 4.5, if n > 0 { Color32::from_rgb(0x4c, 0xd9, 0x64) } else { Color32::from_white_alpha(90) });
-            p.text(at + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, text, font(16.0), Color32::from_white_alpha(215));
+            p.t(at + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, text, font(16.0), Color32::from_white_alpha(215));
         }
 
         // 3.5: a new launcher is downloaded: one click restarts into it (closing the launcher also installs it)
@@ -1329,9 +1357,9 @@ impl App {
         }
 
         // news
-        p.text(Pos2::new(32.0, 300.0), Align2::LEFT_TOP, "LATEST UPDATES", font(15.0), GOLD);
+        p.t(Pos2::new(32.0, 300.0), Align2::LEFT_TOP, "LATEST UPDATES", font(15.0), GOLD);
         if self.news.is_empty() {
-            p.text(Pos2::new(32.0, 330.0), Align2::LEFT_TOP, if self.news_loaded { "Couldn't load the patch notes." } else { "Loading patch notes..." }, font(16.0), Color32::from_white_alpha(153));
+            p.t(Pos2::new(32.0, 330.0), Align2::LEFT_TOP, if self.news_loaded { "Couldn't load the patch notes." } else { "Loading patch notes..." }, font(16.0), Color32::from_white_alpha(153));
         }
         let mut open = None;
         for (i, c) in self.news.iter().enumerate() {
@@ -1351,9 +1379,9 @@ impl App {
             } else {   // 3.0.3: an update without a picture says so instead of an empty box
                 let ir = Rect::from_min_size(r.min + Vec2::new(1.0, 1.0), Vec2::new(332.0, 96.0));
                 p.rect_filled(ir, CornerRadius { nw: 13, ne: 13, sw: 0, se: 0 }, Color32::from_rgb(20, 18, 15));
-                p.text(ir.center(), Align2::CENTER_CENTER, "No preview image for this update", font(13.0), Color32::from_white_alpha(90));
+                p.t(ir.center(), Align2::CENTER_CENTER, "No preview image for this update", font(13.0), Color32::from_white_alpha(90));
             }
-            p.text(r.min + Vec2::new(14.0, 104.0), Align2::LEFT_TOP, format!("{}  ·  {}", c.v, c.date), font(13.0), GOLD);
+            p.t(r.min + Vec2::new(14.0, 104.0), Align2::LEFT_TOP, format!("{}  ·  {}", c.v, c.date), font(13.0), GOLD);
             wrapped_max(&p, r.min + Vec2::new(14.0, 122.0), &c.title, 16.0, Color32::WHITE, 306.0, 3);
             if hover { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
             if resp.clicked() { open = Some(abs(&c.url)); }
@@ -1364,7 +1392,7 @@ impl App {
         let bottom = Rect::from_min_size(Pos2::new(0.0, 530.0), Vec2::new(1100.0, 110.0));
         p.rect_filled(bottom, CornerRadius::ZERO, PANEL);
         let (btn_text, btn_on, status) = self.play_state();
-        p.text(Pos2::new(46.0, 556.0), Align2::LEFT_TOP, &status, font(18.0), Color32::WHITE);
+        p.t(Pos2::new(46.0, 556.0), Align2::LEFT_TOP, &status, font(18.0), Color32::WHITE);
         if let Some((got, total)) = self.progress {
             let br = Rect::from_min_size(Pos2::new(46.0, 584.0), Vec2::new(706.0, 12.0));
             p.rect_filled(br, CornerRadius::same(6), Color32::from_white_alpha(26));
@@ -1383,7 +1411,7 @@ impl App {
         let ver = format!("Installed: {}   ·   Newest: {}   ·   Launcher {} ({})",
             if self.installed.is_empty() { "nothing yet".into() } else { dated(&self.installed) },
             if online.is_empty() { "checking...".into() } else { dated(online) }, LAUNCHER_VERSION, edition());
-        p.text(Pos2::new(46.0, 604.0), Align2::LEFT_TOP, ver, font(13.0), Color32::from_white_alpha(128));
+        p.t(Pos2::new(46.0, 604.0), Align2::LEFT_TOP, ver, font(13.0), Color32::from_white_alpha(128));
         let pr = Rect::from_min_size(Pos2::new(804.0, 552.0), Vec2::new(250.0, 66.0));
         if button(ui, pr, &btn_text, 30.0, Look::Gold, btn_on).clicked() {
             if self.manifest.is_null() || self.installed.is_empty() || online != self.installed {
@@ -1418,7 +1446,7 @@ impl App {
         for (head, list) in [("FREE TO PLAY", &free), ("PUBLIC TESTS AND BETAS", &work)] {
             if list.is_empty() { continue; }
             if y > panel.min.y + 12.0 { p.hline(panel.min.x + 12.0..=panel.max.x - 12.0, y, Stroke::new(1.0_f32, Color32::from_white_alpha(26))); }
-            p.text(Pos2::new(panel.min.x + 20.0, y + 16.0), Align2::LEFT_CENTER, head, font(13.0), Color32::from_white_alpha(150));
+            p.t(Pos2::new(panel.min.x + 20.0, y + 16.0), Align2::LEFT_CENTER, head, font(13.0), Color32::from_white_alpha(150));
             y += 30.0;
             for gg in list.iter() {
                 let r = Rect::from_min_size(Pos2::new(panel.min.x + 8.0, y), Vec2::new(panel.width() - 16.0, row_h - 4.0));
@@ -1433,10 +1461,10 @@ impl App {
                 }
                 let [cr, cg, cb] = gg.color;
                 let col = if can { Color32::from_rgb(cr, cg, cb) } else { Color32::from_rgba_unmultiplied(cr, cg, cb, 110) };
-                p.text(Pos2::new(r.min.x + 16.0, r.min.y + 6.0), Align2::LEFT_TOP, gg.title, font(24.0), col);
-                let mut sub = format!("{} · {}", gg.kind, gg.tag.to_lowercase());
-                if let Some(n) = self.online.get(gg.id).filter(|n| **n > 0) { sub.push_str(&format!(" · {n} in-game")); }
-                p.text(Pos2::new(r.min.x + 16.0, r.min.y + 38.0), Align2::LEFT_TOP, &sub, font(13.0), Color32::from_white_alpha(170));
+                p.t(Pos2::new(r.min.x + 16.0, r.min.y + 6.0), Align2::LEFT_TOP, gg.title, font(24.0), col);
+                let mut sub = format!("{} · {}", tr(gg.kind), tr(gg.tag).to_lowercase());
+                if let Some(n) = self.online.get(gg.id).filter(|n| **n > 0) { sub.push_str(&format!(" · {}", tr(&format!("{n} in-game")))); }
+                p.t(Pos2::new(r.min.x + 16.0, r.min.y + 38.0), Align2::LEFT_TOP, &sub, font(13.0), Color32::from_white_alpha(170));
                 if resp.hovered() && can && !on { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
                 if resp.clicked() && !on { pick = Some(gg.id); }
                 y += row_h;
@@ -1456,7 +1484,7 @@ impl App {
         p.rect(panel, CornerRadius::same(14), Color32::from_rgb(16, 16, 21), Stroke::new(1.0_f32, Color32::from_white_alpha(40)), StrokeKind::Inside);
         let x = panel.min.x + 28.0;
         let g = game(&self.cur);
-        p.text(Pos2::new(x, panel.min.y + 24.0), Align2::LEFT_TOP, format!("Uninstall {}?", g.title), font(24.0), Color32::WHITE);
+        p.t(Pos2::new(x, panel.min.y + 24.0), Align2::LEFT_TOP, format!("Uninstall {}?", g.title), font(24.0), Color32::WHITE);
         wrapped(&p, Pos2::new(x, panel.min.y + 64.0), &format!("This deletes the game's files from this PC ({}). Your progress stays on your Floppa account, so you can install it again any time and play on.", short_path(&game_dir(&self.cur))), 15.0, Color32::from_white_alpha(190), 464.0);
         let b1 = Rect::from_min_size(Pos2::new(x, panel.max.y - 66.0), Vec2::new(226.0, 44.0));
         let b2 = Rect::from_min_size(Pos2::new(x + 238.0, panel.max.y - 66.0), Vec2::new(226.0, 44.0));
@@ -1490,12 +1518,12 @@ impl App {
         p.rect(panel, CornerRadius::same(14), Color32::from_rgb(16, 16, 21), Stroke::new(1.0_f32, Color32::from_white_alpha(40)), StrokeKind::Inside);
         let x = panel.min.x + 28.0;
         let g = game(&self.cur);
-        p.text(Pos2::new(x, panel.min.y + 22.0), Align2::LEFT_TOP, format!("Install {}", g.title), font(26.0), Color32::WHITE);
-        p.text(Pos2::new(x, panel.min.y + 64.0), Align2::LEFT_TOP, "Install folder", font(14.0), Color32::from_white_alpha(150));
+        p.t(Pos2::new(x, panel.min.y + 22.0), Align2::LEFT_TOP, format!("Install {}", g.title), font(26.0), Color32::WHITE);
+        p.t(Pos2::new(x, panel.min.y + 64.0), Align2::LEFT_TOP, "Install folder", font(14.0), Color32::from_white_alpha(150));
         let dir = match &self.setup_dir { Some(d) => d.join(INSTALL_SUB), None => data_dir() };
         let fr = Rect::from_min_size(Pos2::new(x, panel.min.y + 84.0), Vec2::new(410.0, 38.0));
         p.rect(fr, CornerRadius::same(8), Color32::from_rgb(10, 10, 13), Stroke::new(1.0_f32, Color32::from_white_alpha(40)), StrokeKind::Inside);
-        p.text(Pos2::new(fr.min.x + 12.0, fr.center().y), Align2::LEFT_CENTER, short_path(&dir), font(15.0), Color32::WHITE);
+        p.t(Pos2::new(fr.min.x + 12.0, fr.center().y), Align2::LEFT_CENTER, short_path(&dir), font(15.0), Color32::WHITE);
         let ch = Rect::from_min_size(Pos2::new(fr.max.x + 10.0, fr.min.y), Vec2::new(panel.max.x - 28.0 - fr.max.x - 10.0, 38.0));
         if button(ui, ch, "Change...", 16.0, Look::Dark, true).clicked() {
             let (tx, ctx, start) = (self.tx.clone(), self.ctx.clone(), home());
@@ -1503,9 +1531,9 @@ impl App {
             std::thread::spawn(move || { let _ = tx.send(Msg::FolderPicked(pick_folder(&start))); ctx.request_repaint(); });
         }
         if !self.setup_msg.is_empty() {
-            p.text(Pos2::new(x, fr.max.y + 6.0), Align2::LEFT_TOP, &self.setup_msg, font(13.0), Color32::from_rgb(255, 120, 110));
+            p.t(Pos2::new(x, fr.max.y + 6.0), Align2::LEFT_TOP, &self.setup_msg, font(13.0), Color32::from_rgb(255, 120, 110));
         } else if self.setup_dir.is_some() {
-            let r = p.text(Pos2::new(x, fr.max.y + 6.0), Align2::LEFT_TOP, "Use the default folder", font(13.0), GOLD);
+            let r = p.t(Pos2::new(x, fr.max.y + 6.0), Align2::LEFT_TOP, "Use the default folder", font(13.0), GOLD);
             if ui.allocate_rect(r.expand(3.0), Sense::click()).clicked() { self.setup_dir = None; }
         }
         let chat_mb = { let n = self.chat["size"].as_u64().unwrap_or(0); if n > 0 { format!(" ({})", mb(n)) } else { String::new() } };
@@ -1522,12 +1550,12 @@ impl App {
             let on = match k { 0 => self.setup_chat, 1 => self.setup_desk, _ => self.setup_menu };
             let bx = Rect::from_min_size(Pos2::new(r.min.x + 8.0, r.center().y - 9.0), Vec2::splat(18.0));
             p.rect(bx, CornerRadius::same(4), if on { GOLD } else { Color32::TRANSPARENT }, Stroke::new(1.5_f32, if on { GOLD } else { Color32::from_white_alpha(120) }), StrokeKind::Inside);
-            if on { p.text(bx.center(), Align2::CENTER_CENTER, "✔", font(13.0), INK); }
-            p.text(Pos2::new(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, label, font(16.0), Color32::WHITE);
+            if on { p.t(bx.center(), Align2::CENTER_CENTER, "✔", font(13.0), INK); }
+            p.t(Pos2::new(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, label, font(16.0), Color32::WHITE);
             if resp.clicked() { match k { 0 => self.setup_chat = !on, 1 => self.setup_desk = !on, _ => self.setup_menu = !on } }
             y += 36.0;
         }
-        p.text(Pos2::new(x, y + 6.0), Align2::LEFT_TOP, "You can change all of this later in the settings (gear).", font(14.0), Color32::from_white_alpha(130));
+        p.t(Pos2::new(x, y + 6.0), Align2::LEFT_TOP, "You can change all of this later in the settings (gear).", font(14.0), Color32::from_white_alpha(130));
         let size = self.manifest["size"].as_u64().unwrap_or(0);
         let label = if size > 0 { format!("Install ({})", mb(size)) } else { "Install".into() };
         let b = Rect::from_min_size(Pos2::new(x, panel.max.y - 70.0), Vec2::new(panel.width() - 56.0, 48.0));
@@ -1593,14 +1621,46 @@ impl App {
         let mut actions: Vec<(u8, String)> = vec![(0, "Check for updates".into()), (1, "Open the game folder".into()),
             (2, "Repair (download the game again)".into()), (3, "Uninstall the game...".into()), (6, desk_label), (7, menu_label), (4, folder_label)];
         if custom { actions.push((5, "Install folder: back to the default".into())); }
-        let w = 540.0;
-        let h = 16.0 + toggles.len() as f32 * 32.0 + 12.0 + actions.len() as f32 * 32.0 + 12.0 + 36.0;
+        // 3.8.0: as wide as the longest text in the language shown (at least 540)
+        let longest = toggles.iter().map(|t| ui.painter().layout_no_wrap(tr(t.2), font(15.0), Color32::WHITE).size().x + 60.0)
+            .chain(actions.iter().map(|a| ui.painter().layout_no_wrap(tr(&a.1), font(15.0), Color32::WHITE).size().x + 36.0))
+            .fold(540.0_f32, f32::max);
+        let lang_row = ui.painter().layout_no_wrap(tr("Language"), font(15.0), Color32::WHITE).size().x + 50.0
+            + std::iter::once(tr("Auto")).chain(i18n::LANGS.iter().map(|l| l.1.to_string()))
+                .map(|n| ui.painter().layout_no_wrap(n, font(14.0), Color32::WHITE).size().x + 22.0).sum::<f32>();
+        let w = longest.max(lang_row).min(1040.0);
+        let h = 16.0 + 40.0 + toggles.len() as f32 * 32.0 + 12.0 + actions.len() as f32 * 32.0 + 12.0 + 36.0;
         let panel = Rect::from_min_size(Pos2::new(gear.max.x - w, gear.max.y + 6.0), Vec2::new(w, h));
         let p = ui.painter().clone();
         // click outside closes it
         let outside = ui.ctx().input(|i| i.pointer.any_click() && i.pointer.interact_pos().map(|q| !panel.contains(q) && !gear.contains(q)).unwrap_or(false));
         p.rect(panel, CornerRadius::same(12), Color32::from_rgb(16, 16, 21), Stroke::new(1.0_f32, Color32::from_white_alpha(40)), StrokeKind::Inside);
         let mut y = panel.min.y + 8.0;
+        // 3.8.0 (Kian): the language: Auto (the system's) and the five, each in its own name; the chosen one in gold
+        let chosen = self.cfg.get_str("launcher", "lang", "auto");
+        let lr = Rect::from_min_size(Pos2::new(panel.min.x + 6.0, y), Vec2::new(w - 12.0, 34.0));
+        let lw = p.t(Pos2::new(lr.min.x + 12.0, lr.center().y), Align2::LEFT_CENTER, "Language", font(15.0), Color32::from_white_alpha(170)).width();
+        let mut lx = lr.min.x + 12.0 + lw + 14.0;
+        let auto = tr("Auto");
+        let opts: Vec<(&str, String)> = std::iter::once(("auto", auto)).chain(i18n::LANGS.iter().map(|(c, n)| (*c, n.to_string()))).collect();
+        for (code, name) in opts {
+            let tw = p.layout_no_wrap(name.clone(), font(14.0), Color32::WHITE).size().x + 16.0;
+            let cr = Rect::from_min_size(Pos2::new(lx, lr.center().y - 13.0), Vec2::new(tw, 26.0));
+            let resp = ui.allocate_rect(cr, Sense::click());
+            let on = chosen == code;
+            p.rect(cr, CornerRadius::same(13), if on { Color32::from_rgba_unmultiplied(255, 209, 102, 36) } else if resp.hovered() { Color32::from_white_alpha(14) } else { Color32::TRANSPARENT },
+                Stroke::new(1.0_f32, if on { GOLD } else { Color32::from_white_alpha(40) }), StrokeKind::Inside);
+            p.text(cr.center(), Align2::CENTER_CENTER, &name, font(14.0), if on { GOLD } else { Color32::WHITE });
+            if resp.hovered() { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
+            if resp.clicked() && !on {
+                self.cfg.set_str("launcher", "lang", code);
+                self.cfg.save();
+                i18n::set(code);
+                apply_fonts(ui.ctx());
+            }
+            lx += tw + 6.0;
+        }
+        y += 40.0;
         for (sec, key, label, def) in toggles {
             let r = Rect::from_min_size(Pos2::new(panel.min.x + 6.0, y), Vec2::new(w - 12.0, 30.0));
             let resp = ui.allocate_rect(r, Sense::click());
@@ -1608,8 +1668,8 @@ impl App {
             let on = self.cfg.get_bool(sec, key, def);
             let bx = Rect::from_min_size(Pos2::new(r.min.x + 8.0, r.center().y - 8.0), Vec2::splat(16.0));
             p.rect(bx, CornerRadius::same(4), if on { GOLD } else { Color32::TRANSPARENT }, Stroke::new(1.5_f32, if on { GOLD } else { Color32::from_white_alpha(120) }), StrokeKind::Inside);
-            if on { p.text(bx.center(), Align2::CENTER_CENTER, "✔", font(12.0), INK); }
-            p.text(Pos2::new(r.min.x + 34.0, r.center().y), Align2::LEFT_CENTER, label, font(15.0), Color32::WHITE);
+            if on { p.t(bx.center(), Align2::CENTER_CENTER, "✔", font(12.0), INK); }
+            p.t(Pos2::new(r.min.x + 34.0, r.center().y), Align2::LEFT_CENTER, label, font(15.0), Color32::WHITE);
             if resp.clicked() {
                 self.cfg.set_bool(sec, key, !on);
                 self.cfg.save();
@@ -1627,7 +1687,7 @@ impl App {
             let enabled = !(matches!(id, 2..=5) && self.busy);
             let resp = ui.allocate_rect(r, if enabled { Sense::click() } else { Sense::hover() });
             if resp.hovered() && enabled { p.rect_filled(r, CornerRadius::same(6), Color32::from_white_alpha(14)); }
-            p.text(Pos2::new(r.min.x + 12.0, r.center().y), Align2::LEFT_CENTER, label, font(15.0), if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) });
+            p.t(Pos2::new(r.min.x + 12.0, r.center().y), Align2::LEFT_CENTER, label, font(15.0), if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) });
             if resp.clicked() {
                 match id {
                     0 => { self.settings_open = false; self.check_now(); }
@@ -1664,8 +1724,8 @@ impl App {
             (None, Some(u)) => format!("{:.1} MB unzipped", u as f64 / 1048576.0),
             _ => String::new(),
         };
-        p.text(Pos2::new(panel.min.x + 18.0, y + 22.0), Align2::LEFT_CENTER, format!("Launcher {LAUNCHER_VERSION} · {} edition", edition()), font(14.0), Color32::from_white_alpha(110));
-        p.text(Pos2::new(panel.max.x - 18.0, y + 22.0), Align2::RIGHT_CENTER, sizes, font(14.0), Color32::from_white_alpha(110));
+        p.t(Pos2::new(panel.min.x + 18.0, y + 22.0), Align2::LEFT_CENTER, format!("Launcher {LAUNCHER_VERSION} · {} edition", edition()), font(14.0), Color32::from_white_alpha(110));
+        p.t(Pos2::new(panel.max.x - 18.0, y + 22.0), Align2::RIGHT_CENTER, sizes, font(14.0), Color32::from_white_alpha(110));
         if outside { self.settings_open = false; }
     }
 
@@ -1684,11 +1744,11 @@ impl App {
         let inner = w - 44.0;
         let mut y = panel.min.y + 20.0;
         let title = match &page { Page::Login => "Log in", Page::Signup => "New account", Page::Code(_) => "Your recovery code", Page::Account => "Your account", Page::None => "" };
-        p.text(Pos2::new(x0, y), Align2::LEFT_TOP, title, font(28.0), GOLD);
+        p.t(Pos2::new(x0, y), Align2::LEFT_TOP, title, font(28.0), GOLD);
         y += 44.0;
         let field = |ui: &mut egui::Ui, y: &mut f32, s: &mut String, hint: &str, secret: bool| -> egui::Response {
             let r = Rect::from_min_size(Pos2::new(x0, *y), Vec2::new(inner, 44.0));
-            let te = egui::TextEdit::singleline(s).hint_text(hint).password(secret).font(font(18.0)).char_limit(if secret { 64 } else { 16 })
+            let te = egui::TextEdit::singleline(s).hint_text(tr(hint)).password(secret).font(font(18.0)).char_limit(if secret { 64 } else { 16 })
                 .margin(Vec2::new(12.0, 10.0)).background_color(Color32::from_rgb(24, 24, 29));
             let resp = ui.put(r, te);
             *y += 52.0;
@@ -1757,7 +1817,7 @@ impl App {
                 note(&mut y, "Write it down or save it somewhere safe. It's the only way to reset your password, and it's shown only now.", Color32::from_white_alpha(204), 15.0);
                 let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 56.0));
                 p.rect(r, CornerRadius::same(10), Color32::from_rgb(24, 24, 29), Stroke::new(1.0_f32, GOLD), StrokeKind::Inside);
-                p.text(r.center(), Align2::CENTER_CENTER, &code, font(24.0), GOLD);
+                p.t(r.center(), Align2::CENTER_CENTER, &code, font(24.0), GOLD);
                 y += 64.0;
                 let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
                 if button(ui, r, "Copy", 18.0, Look::Dark, true).clicked() { ui.ctx().copy_text(code.clone()); }

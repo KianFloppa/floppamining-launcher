@@ -252,3 +252,14 @@ Picture mode: `--open=folder --shot=/tmp/x.png`. Code: `needs_folder_ask`, `draw
 - **3.6.1** (Kian): "Hide in-work games" hides them even when installed (their files stay; turn it off to see them).
   The game menu has no icons (emoji look different on every PC) and no "you're here" (the title above says it).
 - **3.6.2** (Kian): an update card's title shows at most 3 lines; a longer one ends with "…" (`wrapped_max`), the card is a bit taller.
+
+## Languages (launcher 3.8.0, 2026-12-03, Kian: "polish, german, ukrain, russian ... preinstalled")
+- English, German, Polish, Ukrainian, Russian, all built in (no download). Settings > Language: Auto (the Windows
+  display language, on Linux LANG) or one of the five, in its own name; it changes at once (the tray menu after a restart).
+- `rust/src/i18n.txt`: every text, an English line then `de` / `pl` / `uk` / `ru` lines. `{}` = a part that changes.
+  The launcher keeps its English texts inside (its logic compares some of them); only what is drawn goes through
+  `tr()` (`rust/src/i18n.rs`). A new text in the code = a new block in i18n.txt, or it shows in English.
+- Fonts: Sniglet (no ą ę ś ź ż, no Cyrillic) for English and German; Nunito Bold (OFL, `assets/Nunito-OFL.txt`, cut to
+  Latin, Latin Extended and Cyrillic: 70 KB) first for Polish, Ukrainian and Russian.
+- Not translated: game names, patch note titles (from the website), server error texts.
+- Test: `FloppaLauncher --lang=ru --open=settings --shot=/tmp/x.png`; `cargo test i18n`.

@@ -1,0 +1,1042 @@
+# The launcher's texts (3.8.0, 2026-12-03). An English line, then "de", "pl", "uk", "ru" lines; a blank line ends it.
+# {} = a part that changes (kept, translated too if this file knows it). {1} {2}: the parts in another order.
+# \n = a new line. A missing language line = the English text. Native speakers: corrections welcome.
+
+# ---- big button
+PLAY
+de SPIELEN
+pl GRAJ
+uk ГРАТИ
+ru ИГРАТЬ
+
+INSTALL
+de INSTALLIEREN
+pl ZAINSTALUJ
+uk ВСТАНОВИТИ
+ru УСТАНОВИТЬ
+
+UPDATE
+de AKTUALISIEREN
+pl AKTUALIZUJ
+uk ОНОВИТИ
+ru ОБНОВИТЬ
+
+RETRY
+de ERNEUT
+pl PONÓW
+uk ЩЕ РАЗ
+ru ПОВТОРИТЬ
+
+CHECKING
+de PRÜFE
+pl SPRAWDZAM
+uk ПЕРЕВІРКА
+ru ПРОВЕРКА
+
+IN GAME
+de IM SPIEL
+pl W GRZE
+uk У ГРІ
+ru В ИГРЕ
+
+# ---- top bar, menus
+Patch notes
+de Patchnotes
+pl Lista zmian
+uk Що нового
+ru Что нового
+
+Website
+de Webseite
+pl Strona
+uk Сайт
+ru Сайт
+
+Log in
+de Anmelden
+pl Zaloguj się
+uk Увійти
+ru Войти
+
+Get FloppaChat
+de FloppaChat holen
+pl Pobierz FloppaChat
+uk Завантажити FloppaChat
+ru Скачать FloppaChat
+
+FloppaChat · update
+de FloppaChat · Update
+pl FloppaChat · aktualizuj
+uk FloppaChat · оновити
+ru FloppaChat · обновить
+
+FloppaChat · try again
+de FloppaChat · nochmal
+pl FloppaChat · ponów
+uk FloppaChat · ще раз
+ru FloppaChat · ещё раз
+
+Switch game
+de Spiel wechseln
+pl Zmień grę
+uk Змінити гру
+ru Сменить игру
+
+Wait until the download is done to switch games
+de Warte, bis der Download fertig ist, um das Spiel zu wechseln
+pl Poczekaj na koniec pobierania, aby zmienić grę
+uk Зачекай, поки завантаження завершиться, щоб змінити гру
+ru Дождись окончания загрузки, чтобы сменить игру
+
+{} in-game
+de {} im Spiel
+pl {} w grze
+uk {} у грі
+ru {} в игре
+
+FREE TO PLAY
+de KOSTENLOS
+pl ZA DARMO
+uk БЕЗКОШТОВНО
+ru БЕСПЛАТНО
+
+PUBLIC TESTS AND BETAS
+de ÖFFENTLICHE TESTS UND BETAS
+pl TESTY PUBLICZNE I BETY
+uk ПУБЛІЧНІ ТЕСТИ ТА БЕТИ
+ru ОТКРЫТЫЕ ТЕСТЫ И БЕТЫ
+
+OPEN BETA
+de OFFENE BETA
+pl OTWARTA BETA
+uk ВІДКРИТА БЕТА
+ru ОТКРЫТАЯ БЕТА
+
+EARLY TEST
+de FRÜHER TEST
+pl WCZESNY TEST
+uk РАННІЙ ТЕСТ
+ru РАННИЙ ТЕСТ
+
+PUBLIC TEST
+de ÖFFENTLICHER TEST
+pl TEST PUBLICZNY
+uk ПУБЛІЧНИЙ ТЕСТ
+ru ОТКРЫТЫЙ ТЕСТ
+
+NEW
+de NEU
+pl NOWOŚĆ
+uk НОВЕ
+ru НОВОЕ
+
+Digging game
+de Grabe-Spiel
+pl Gra o kopaniu
+uk Гра про копання
+ru Игра про раскопки
+
+Cops & robbers
+de Räuber und Polizei
+pl Policjanci i złodzieje
+uk Копи та грабіжники
+ru Копы и грабители
+
+Murder mystery
+de Mordrätsel
+pl Zagadka morderstwa
+uk Таємниця вбивства
+ru Тайна убийства
+
+Team battles
+de Teamkämpfe
+pl Bitwy drużynowe
+uk Командні бої
+ru Командные бои
+
+Aim trainer
+de Zieltrainer
+pl Trening celowania
+uk Тренування прицілу
+ru Тренировка прицела
+
+Arena shooter
+de Arena-Shooter
+pl Strzelanka na arenie
+uk Арена-шутер
+ru Арена-шутер
+
+# ---- tray
+Open
+de Öffnen
+pl Otwórz
+uk Відкрити
+ru Открыть
+
+Play
+de Spielen
+pl Graj
+uk Грати
+ru Играть
+
+Quit
+de Beenden
+pl Zakończ
+uk Вийти
+ru Выйти
+
+# ---- launcher update banner
+Launcher {} is ready: click to restart and update
+de Launcher {} ist bereit: klicken, um neu zu starten und zu aktualisieren
+pl Launcher {} jest gotowy: kliknij, aby uruchomić ponownie i zaktualizować
+uk Лаунчер {} готовий: натисни, щоб перезапустити й оновити
+ru Лаунчер {} готов: нажми, чтобы перезапустить и обновить
+
+Launcher {} is ready: it installs when the download is done and you click here
+de Launcher {} ist bereit: er wird installiert, wenn der Download fertig ist und du hier klickst
+pl Launcher {} jest gotowy: zainstaluje się po zakończeniu pobierania i kliknięciu tutaj
+uk Лаунчер {} готовий: він встановиться, коли завантаження завершиться і ти натиснеш тут
+ru Лаунчер {} готов: он установится, когда загрузка закончится и ты нажмёшь здесь
+
+The update couldn't be put in place ({}). Close and open the launcher.
+de Das Update konnte nicht eingesetzt werden ({}). Schließe den Launcher und öffne ihn wieder.
+pl Nie udało się zainstalować aktualizacji ({}). Zamknij i otwórz launcher ponownie.
+uk Не вдалося встановити оновлення ({}). Закрий і знову відкрий лаунчер.
+ru Не удалось установить обновление ({}). Закрой и снова открой лаунчер.
+
+A new launcher is out: click to download it
+de Ein neuer Launcher ist da: klicken zum Herunterladen
+pl Jest nowy launcher: kliknij, aby go pobrać
+uk Вийшов новий лаунчер: натисни, щоб завантажити
+ru Вышел новый лаунчер: нажми, чтобы скачать
+
+# ---- news
+LATEST UPDATES
+de NEUESTE UPDATES
+pl NAJNOWSZE AKTUALIZACJE
+uk ОСТАННІ ОНОВЛЕННЯ
+ru ПОСЛЕДНИЕ ОБНОВЛЕНИЯ
+
+Couldn't load the patch notes.
+de Die Patchnotes konnten nicht geladen werden.
+pl Nie udało się wczytać listy zmian.
+uk Не вдалося завантажити список змін.
+ru Не удалось загрузить список изменений.
+
+Loading patch notes...
+de Patchnotes werden geladen...
+pl Wczytywanie listy zmian...
+uk Завантаження списку змін...
+ru Загрузка списка изменений...
+
+No preview image for this update
+de Kein Vorschaubild für dieses Update
+pl Brak obrazka dla tej aktualizacji
+uk Немає зображення для цього оновлення
+ru Нет картинки для этого обновления
+
+# ---- bottom bar
+Installed: {}   ·   Newest: {}   ·   Launcher {} ({})
+de Installiert: {}   ·   Neueste: {}   ·   Launcher {} ({})
+pl Zainstalowano: {}   ·   Najnowsza: {}   ·   Launcher {} ({})
+uk Встановлено: {}   ·   Найновіша: {}   ·   Лаунчер {} ({})
+ru Установлено: {}   ·   Новейшая: {}   ·   Лаунчер {} ({})
+
+nothing yet
+de noch nichts
+pl jeszcze nic
+uk ще нічого
+ru пока ничего
+
+checking...
+de wird geprüft...
+pl sprawdzanie...
+uk перевірка...
+ru проверка...
+
+Version {}
+de Version {}
+pl Wersja {}
+uk Версія {}
+ru Версия {}
+
+Open beta {}
+de Offene Beta {}
+pl Otwarta beta {}
+uk Відкрита бета {}
+ru Открытая бета {}
+
+Open Beta {}
+de Offene Beta {}
+pl Otwarta beta {}
+uk Відкрита бета {}
+ru Открытая бета {}
+
+Early test {}
+de Früher Test {}
+pl Wczesny test {}
+uk Ранній тест {}
+ru Ранний тест {}
+
+Prototype {}
+de Prototyp {}
+pl Prototyp {}
+uk Прототип {}
+ru Прототип {}
+
+{} ({})
+de {} ({})
+pl {} ({})
+uk {} ({})
+ru {} ({})
+
+today
+de heute
+pl dzisiaj
+uk сьогодні
+ru сегодня
+
+yesterday
+de gestern
+pl wczoraj
+uk вчора
+ru вчера
+
+size unknown
+de Größe unbekannt
+pl rozmiar nieznany
+uk розмір невідомий
+ru размер неизвестен
+
+# ---- status lines
+Up to date. Ready to play
+de Aktuell. Bereit zum Spielen
+pl Aktualne. Gotowe do gry
+uk Усе оновлено. Можна грати
+ru Всё обновлено. Можно играть
+
+Checking for updates...
+de Suche nach Updates...
+pl Szukam aktualizacji...
+uk Пошук оновлень...
+ru Поиск обновлений...
+
+Can't reach floppamining.com. Check your internet, then click RETRY.
+de floppamining.com ist nicht erreichbar. Prüfe dein Internet und klicke dann auf ERNEUT.
+pl Brak połączenia z floppamining.com. Sprawdź internet i kliknij PONÓW.
+uk Немає зв'язку з floppamining.com. Перевір інтернет і натисни ЩЕ РАЗ.
+ru Нет связи с floppamining.com. Проверь интернет и нажми ПОВТОРИТЬ.
+
+Couldn't check for updates. Check your internet and try again.
+de Updates konnten nicht geprüft werden. Prüfe dein Internet und versuche es nochmal.
+pl Nie udało się sprawdzić aktualizacji. Sprawdź internet i spróbuj ponownie.
+uk Не вдалося перевірити оновлення. Перевір інтернет і спробуй ще раз.
+ru Не удалось проверить обновления. Проверь интернет и попробуй ещё раз.
+
+There's no Linux build of this version yet. Try again later, or play in the browser: floppamining.com/play/
+de Für diese Version gibt es noch keine Linux-Version. Versuche es später, oder spiele im Browser: floppamining.com/play/
+pl Tej wersji nie ma jeszcze na Linuxa. Spróbuj później albo graj w przeglądarce: floppamining.com/play/
+uk Цієї версії ще немає для Linux. Спробуй пізніше або грай у браузері: floppamining.com/play/
+ru Этой версии ещё нет для Linux. Попробуй позже или играй в браузере: floppamining.com/play/
+
+There's no Linux build of {} yet.
+de Für {} gibt es noch keine Linux-Version.
+pl {} nie ma jeszcze wersji na Linuxa.
+uk Для {} ще немає версії для Linux.
+ru Для {} ещё нет версии для Linux.
+
+{} is running. Updates install after you close it.
+de {} läuft. Updates werden installiert, wenn du es schließt.
+pl {} jest uruchomiona. Aktualizacje zainstalują się po jej zamknięciu.
+uk {} запущена. Оновлення встановляться, коли ти її закриєш.
+ru {} запущена. Обновления установятся, когда ты её закроешь.
+
+{} is still running. Close it first: one Floppa game at a time.
+de {} läuft noch. Schließe es zuerst: immer nur ein Floppa-Spiel gleichzeitig.
+pl {} wciąż działa. Najpierw ją zamknij: tylko jedna gra Floppa naraz.
+uk {} ще запущена. Спершу закрий її: лише одна гра Floppa одночасно.
+ru {} ещё запущена. Сначала закрой её: только одна игра Floppa за раз.
+
+Starting {}...
+de {} wird gestartet...
+pl Uruchamianie {}...
+uk Запуск {}...
+ru Запуск {}...
+
+The game couldn't start. Try Settings → Repair.
+de Das Spiel konnte nicht starten. Versuche Einstellungen → Reparieren.
+pl Nie udało się uruchomić gry. Spróbuj Ustawienia → Napraw.
+uk Не вдалося запустити гру. Спробуй Налаштування → Відновити.
+ru Не удалось запустить игру. Попробуй Настройки → Восстановить.
+
+Updating the launcher to {}...
+de Der Launcher wird auf {} aktualisiert...
+pl Aktualizacja launchera do {}...
+uk Оновлення лаунчера до {}...
+ru Обновление лаунчера до {}...
+
+Downloading {}...
+de {} wird heruntergeladen...
+pl Pobieranie {}...
+uk Завантаження {}...
+ru Загрузка {}...
+
+Downloading {}: {} / {} · {} MB/s
+de Download {}: {} / {} · {} MB/s
+pl Pobieranie {}: {} / {} · {} MB/s
+uk Завантаження {}: {} / {} · {} МБ/с
+ru Загрузка {}: {} / {} · {} МБ/с
+
+Downloading {}: {} / {} · {} MB/s · {} left
+de Download {}: {} / {} · {} MB/s · noch {}
+pl Pobieranie {}: {} / {} · {} MB/s · zostało {}
+uk Завантаження {}: {} / {} · {} МБ/с · ще {}
+ru Загрузка {}: {} / {} · {} МБ/с · осталось {}
+
+{} is installed. Have fun!
+de {} ist installiert. Viel Spaß!
+pl {} jest zainstalowana. Miłej zabawy!
+uk {} встановлено. Приємної гри!
+ru {} установлена. Приятной игры!
+
+{} was uninstalled. Click INSTALL to get it again.
+de {} wurde deinstalliert. Klicke auf INSTALLIEREN, um es wieder zu holen.
+pl {} została odinstalowana. Kliknij ZAINSTALUJ, aby ją pobrać ponownie.
+uk {} видалено. Натисни ВСТАНОВИТИ, щоб отримати її знову.
+ru {} удалена. Нажми УСТАНОВИТЬ, чтобы скачать её снова.
+
+Pick a folder in the window that opened.
+de Wähle im geöffneten Fenster einen Ordner.
+pl Wybierz folder w otwartym oknie.
+uk Вибери папку у вікні, що відкрилося.
+ru Выбери папку в открывшемся окне.
+
+Games are now installed in {}
+de Spiele werden jetzt hier installiert: {}
+pl Gry będą teraz instalowane w {}
+uk Тепер ігри встановлюються в {}
+ru Теперь игры устанавливаются в {}
+
+Close the game and wait for downloads to finish, then change the folder.
+de Schließe das Spiel und warte, bis die Downloads fertig sind, dann ändere den Ordner.
+pl Zamknij grę i poczekaj na koniec pobierania, potem zmień folder.
+uk Закрий гру й дочекайся кінця завантажень, потім зміни папку.
+ru Закрой игру и дождись конца загрузок, потом смени папку.
+
+No folder dialog on this PC (zenity or kdialog). Use the default, or start the launcher once with --install-dir=/your/folder.
+de Kein Ordner-Dialog auf diesem PC (zenity oder kdialog). Nimm den Standard, oder starte den Launcher einmal mit --install-dir=/dein/ordner.
+pl Brak okna wyboru folderu na tym PC (zenity lub kdialog). Użyj domyślnego albo uruchom launcher raz z --install-dir=/twoj/folder.
+uk На цьому ПК немає вікна вибору папки (zenity або kdialog). Використай стандартну або запусти лаунчер один раз з --install-dir=/твоя/папка.
+ru На этом ПК нет окна выбора папки (zenity или kdialog). Используй стандартную или запусти лаунчер один раз с --install-dir=/твоя/папка.
+
+The shortcut couldn't be made ({}).
+de Die Verknüpfung konnte nicht erstellt werden ({}).
+pl Nie udało się utworzyć skrótu ({}).
+uk Не вдалося створити ярлик ({}).
+ru Не удалось создать ярлык ({}).
+
+FloppaChat couldn't be loaded. Check your internet and click again.
+de FloppaChat konnte nicht geladen werden. Prüfe dein Internet und klicke nochmal.
+pl Nie udało się pobrać FloppaChat. Sprawdź internet i kliknij ponownie.
+uk Не вдалося завантажити FloppaChat. Перевір інтернет і натисни ще раз.
+ru Не удалось загрузить FloppaChat. Проверь интернет и нажми ещё раз.
+
+FloppaChat couldn't start. Click FloppaChat again to repair it.
+de FloppaChat konnte nicht starten. Klicke nochmal auf FloppaChat, um es zu reparieren.
+pl Nie udało się uruchomić FloppaChat. Kliknij FloppaChat ponownie, aby go naprawić.
+uk Не вдалося запустити FloppaChat. Натисни FloppaChat ще раз, щоб відновити.
+ru Не удалось запустить FloppaChat. Нажми FloppaChat ещё раз, чтобы восстановить.
+
+The chat of the Floppa games: servers, direct messages and voice calls with your Floppa account.\nClick to install it ({}).
+de Der Chat der Floppa-Spiele: Server, Direktnachrichten und Sprachanrufe mit deinem Floppa-Konto.\nKlicke zum Installieren ({}).
+pl Czat gier Floppa: serwery, wiadomości prywatne i rozmowy głosowe z twoim kontem Floppa.\nKliknij, aby zainstalować ({}).
+uk Чат ігор Floppa: сервери, особисті повідомлення та голосові дзвінки з твоїм акаунтом Floppa.\nНатисни, щоб встановити ({}).
+ru Чат игр Floppa: серверы, личные сообщения и голосовые звонки с твоим аккаунтом Floppa.\nНажми, чтобы установить ({}).
+
+a few MB
+de ein paar MB
+pl kilka MB
+uk кілька МБ
+ru несколько МБ
+
+FloppaChat {} is out (you have {}). It updates by itself while FloppaChat is closed, or now when you click.
+de FloppaChat {} ist da (du hast {}). Es aktualisiert sich selbst, während FloppaChat geschlossen ist, oder jetzt per Klick.
+pl FloppaChat {} już jest (masz {}). Zaktualizuje się sam, gdy FloppaChat jest zamknięty, albo teraz po kliknięciu.
+uk Вийшов FloppaChat {} (у тебе {}). Він оновиться сам, коли FloppaChat закритий, або зараз, якщо натиснеш.
+ru Вышел FloppaChat {} (у тебя {}). Он обновится сам, пока FloppaChat закрыт, или сейчас по нажатию.
+
+Open FloppaChat {}
+de FloppaChat {} öffnen
+pl Otwórz FloppaChat {}
+uk Відкрити FloppaChat {}
+ru Открыть FloppaChat {}
+
+# ---- downloads and folders (core.rs)
+The download couldn't start ({}).
+de Der Download konnte nicht starten ({}).
+pl Nie udało się rozpocząć pobierania ({}).
+uk Не вдалося почати завантаження ({}).
+ru Не удалось начать загрузку ({}).
+
+The download failed (HTTP {}). Check your internet and try again.
+de Der Download ist fehlgeschlagen (HTTP {}). Prüfe dein Internet und versuche es nochmal.
+pl Pobieranie nie powiodło się (HTTP {}). Sprawdź internet i spróbuj ponownie.
+uk Завантаження не вдалося (HTTP {}). Перевір інтернет і спробуй ще раз.
+ru Загрузка не удалась (HTTP {}). Проверь интернет и попробуй ещё раз.
+
+Couldn't save the download (is there enough space?).
+de Der Download konnte nicht gespeichert werden (genug Speicherplatz?).
+pl Nie udało się zapisać pobranego pliku (czy jest dość miejsca?).
+uk Не вдалося зберегти завантаження (чи достатньо місця?).
+ru Не удалось сохранить загрузку (хватает ли места?).
+
+The download stopped. Check your internet and try again.
+de Der Download wurde unterbrochen. Prüfe dein Internet und versuche es nochmal.
+pl Pobieranie zostało przerwane. Sprawdź internet i spróbuj ponownie.
+uk Завантаження зупинилося. Перевір інтернет і спробуй ще раз.
+ru Загрузка прервалась. Проверь интернет и попробуй ещё раз.
+
+Couldn't write the game files (is there enough space?).
+de Die Spieldateien konnten nicht geschrieben werden (genug Speicherplatz?).
+pl Nie udało się zapisać plików gry (czy jest dość miejsca?).
+uk Не вдалося записати файли гри (чи достатньо місця?).
+ru Не удалось записать файлы игры (хватает ли места?).
+
+The download couldn't be opened.
+de Der Download konnte nicht geöffnet werden.
+pl Nie udało się otworzyć pobranego pliku.
+uk Не вдалося відкрити завантаження.
+ru Не удалось открыть загрузку.
+
+The download is damaged.
+de Der Download ist beschädigt.
+pl Pobrany plik jest uszkodzony.
+uk Завантаження пошкоджене.
+ru Загрузка повреждена.
+
+The download was damaged. Click to try again.
+de Der Download war beschädigt. Klicke, um es nochmal zu versuchen.
+pl Pobrany plik był uszkodzony. Kliknij, aby spróbować ponownie.
+uk Завантаження було пошкоджене. Натисни, щоб спробувати ще раз.
+ru Загрузка была повреждена. Нажми, чтобы попробовать ещё раз.
+
+Couldn't finish installing. Is the game still open?
+de Die Installation konnte nicht abgeschlossen werden. Ist das Spiel noch offen?
+pl Nie udało się dokończyć instalacji. Czy gra jest wciąż otwarta?
+uk Не вдалося завершити встановлення. Гра ще відкрита?
+ru Не удалось завершить установку. Игра ещё открыта?
+
+Couldn't finish installing.
+de Die Installation konnte nicht abgeschlossen werden.
+pl Nie udało się dokończyć instalacji.
+uk Не вдалося завершити встановлення.
+ru Не удалось завершить установку.
+
+Pick a full folder path.
+de Wähle einen vollständigen Ordnerpfad.
+pl Wybierz pełną ścieżkę folderu.
+uk Вибери повний шлях до папки.
+ru Выбери полный путь к папке.
+
+That folder is inside the launcher's own folder. Pick another one.
+de Dieser Ordner liegt im Ordner des Launchers. Wähle einen anderen.
+pl Ten folder jest w folderze launchera. Wybierz inny.
+uk Ця папка всередині папки лаунчера. Вибери іншу.
+ru Эта папка внутри папки лаунчера. Выбери другую.
+
+Can't create a folder there (no permission?).
+de Dort kann kein Ordner erstellt werden (keine Berechtigung?).
+pl Nie można tam utworzyć folderu (brak uprawnień?).
+uk Не можна створити там папку (немає дозволу?).
+ru Нельзя создать там папку (нет доступа?).
+
+Can't write in that folder (no permission?).
+de In diesen Ordner kann nicht geschrieben werden (keine Berechtigung?).
+pl Nie można zapisywać w tym folderze (brak uprawnień?).
+uk Не можна записувати в цю папку (немає дозволу?).
+ru Нельзя записывать в эту папку (нет доступа?).
+
+Can't create the new folder.
+de Der neue Ordner kann nicht erstellt werden.
+pl Nie można utworzyć nowego folderu.
+uk Не можна створити нову папку.
+ru Нельзя создать новую папку.
+
+Couldn't copy {} to the new folder (is there enough space?). Nothing was removed.
+de {} konnte nicht in den neuen Ordner kopiert werden (genug Speicherplatz?). Nichts wurde gelöscht.
+pl Nie udało się skopiować {} do nowego folderu (czy jest dość miejsca?). Nic nie zostało usunięte.
+uk Не вдалося скопіювати {} у нову папку (чи достатньо місця?). Нічого не видалено.
+ru Не удалось скопировать {} в новую папку (хватает ли места?). Ничего не удалено.
+
+Where should the Floppa games be installed?
+de Wo sollen die Floppa-Spiele installiert werden?
+pl Gdzie zainstalować gry Floppa?
+uk Куди встановити ігри Floppa?
+ru Куда установить игры Floppa?
+
+# ---- notifications
+Floppa Mining {} is out
+de Floppa Mining {} ist da
+pl Floppa Mining {} już jest
+uk Вийшла Floppa Mining {}
+ru Вышла Floppa Mining {}
+
+It installs when you close the game.
+de Es wird installiert, wenn du das Spiel schließt.
+pl Zainstaluje się po zamknięciu gry.
+uk Вона встановиться, коли ти закриєш гру.
+ru Она установится, когда ты закроешь игру.
+
+Open the launcher to play it.
+de Öffne den Launcher, um es zu spielen.
+pl Otwórz launcher, aby zagrać.
+uk Відкрий лаунчер, щоб пограти.
+ru Открой лаунчер, чтобы поиграть.
+
+Notifications are on. You'll get one when a new Floppa Mining update is out.
+de Benachrichtigungen sind an. Du bekommst eine, wenn ein neues Floppa-Mining-Update da ist.
+pl Powiadomienia są włączone. Dostaniesz je, gdy wyjdzie nowa aktualizacja Floppa Mining.
+uk Сповіщення увімкнено. Ти отримаєш його, коли вийде нове оновлення Floppa Mining.
+ru Уведомления включены. Ты получишь его, когда выйдет новое обновление Floppa Mining.
+
+# ---- uninstall
+Uninstall {}?
+de {} deinstallieren?
+pl Odinstalować {}?
+uk Видалити {}?
+ru Удалить {}?
+
+This deletes the game's files from this PC ({}). Your progress stays on your Floppa account, so you can install it again any time and play on.
+de Das löscht die Spieldateien von diesem PC ({}). Dein Fortschritt bleibt auf deinem Floppa-Konto, du kannst es also jederzeit neu installieren und weiterspielen.
+pl To usunie pliki gry z tego PC ({}). Twój postęp zostaje na koncie Floppa, więc możesz ją zainstalować ponownie i grać dalej.
+uk Це видалить файли гри з цього ПК ({}). Твій прогрес лишається на акаунті Floppa, тож можеш будь-коли встановити її знову й грати далі.
+ru Это удалит файлы игры с этого ПК ({}). Твой прогресс остаётся на аккаунте Floppa, так что можешь в любой момент установить её снова и играть дальше.
+
+Cancel
+de Abbrechen
+pl Anuluj
+uk Скасувати
+ru Отмена
+
+Uninstall
+de Deinstallieren
+pl Odinstaluj
+uk Видалити
+ru Удалить
+
+# ---- first start
+Install {}
+de {} installieren
+pl Zainstaluj {}
+uk Встановити {}
+ru Установить {}
+
+Install folder
+de Installationsordner
+pl Folder instalacji
+uk Папка встановлення
+ru Папка установки
+
+Change...
+de Ändern...
+pl Zmień...
+uk Змінити...
+ru Изменить...
+
+Use the default folder
+de Standardordner verwenden
+pl Użyj domyślnego folderu
+uk Використати стандартну папку
+ru Использовать стандартную папку
+
+Install FloppaChat{}: the chat of the Floppa games
+de FloppaChat installieren{}: der Chat der Floppa-Spiele
+pl Zainstaluj FloppaChat{}: czat gier Floppa
+uk Встановити FloppaChat{}: чат ігор Floppa
+ru Установить FloppaChat{}: чат игр Floppa
+
+Desktop shortcut
+de Desktop-Verknüpfung
+pl Skrót na pulpicie
+uk Ярлик на робочому столі
+ru Ярлык на рабочем столе
+
+Start menu shortcut
+de Startmenü-Verknüpfung
+pl Skrót w menu Start
+uk Ярлик у меню «Пуск»
+ru Ярлык в меню «Пуск»
+
+App menu shortcut
+de Verknüpfung im App-Menü
+pl Skrót w menu aplikacji
+uk Ярлик у меню програм
+ru Ярлык в меню приложений
+
+You can change all of this later in the settings (gear).
+de Das alles kannst du später in den Einstellungen (Zahnrad) ändern.
+pl Wszystko to możesz później zmienić w ustawieniach (zębatka).
+uk Усе це можна змінити пізніше в налаштуваннях (шестерня).
+ru Всё это можно изменить позже в настройках (шестерёнка).
+
+Install ({})
+de Installieren ({})
+pl Zainstaluj ({})
+uk Встановити ({})
+ru Установить ({})
+
+Install
+de Installieren
+pl Zainstaluj
+uk Встановити
+ru Установить
+
+# ---- settings
+Language
+de Sprache
+pl Język
+uk Мова
+ru Язык
+
+Auto
+de Automatisch
+pl Automatycznie
+uk Авто
+ru Авто
+
+Hide in-work games (public tests and betas)
+de In Arbeit befindliche Spiele ausblenden (öffentliche Tests und Betas)
+pl Ukryj gry w budowie (testy publiczne i bety)
+uk Приховати ігри в розробці (публічні тести та бети)
+ru Скрыть игры в разработке (открытые тесты и беты)
+
+Quit the launcher when the game starts (off: it waits in the tray)
+de Launcher beim Spielstart beenden (aus: er wartet im Infobereich)
+pl Zamknij launcher po uruchomieniu gry (wył.: czeka w zasobniku)
+uk Закривати лаунчер, коли гра запускається (вимк.: він чекає в треї)
+ru Закрывать лаунчер при запуске игры (выкл.: он ждёт в трее)
+
+Notifications for new updates
+de Benachrichtigungen bei neuen Updates
+pl Powiadomienia o nowych aktualizacjach
+uk Сповіщення про нові оновлення
+ru Уведомления о новых обновлениях
+
+Windows notifications for new updates
+de Windows-Benachrichtigungen bei neuen Updates
+pl Powiadomienia Windows o nowych aktualizacjach
+uk Сповіщення Windows про нові оновлення
+ru Уведомления Windows о новых обновлениях
+
+Start with the PC (in the tray)
+de Mit dem PC starten (im Infobereich)
+pl Uruchamiaj z komputerem (w zasobniku)
+uk Запускати разом із ПК (у треї)
+ru Запускать вместе с ПК (в трее)
+
+Start with Windows (in the tray)
+de Mit Windows starten (im Infobereich)
+pl Uruchamiaj z Windows (w zasobniku)
+uk Запускати разом із Windows (у треї)
+ru Запускать вместе с Windows (в трее)
+
+Closing the window keeps it in the tray
+de Beim Schließen des Fensters im Infobereich bleiben
+pl Zamknięcie okna zostawia go w zasobniku
+uk Закриття вікна залишає його в треї
+ru Закрытие окна оставляет его в трее
+
+Remove the desktop shortcut
+de Desktop-Verknüpfung entfernen
+pl Usuń skrót z pulpitu
+uk Видалити ярлик з робочого столу
+ru Удалить ярлык с рабочего стола
+
+Create a desktop shortcut
+de Desktop-Verknüpfung erstellen
+pl Utwórz skrót na pulpicie
+uk Створити ярлик на робочому столі
+ru Создать ярлык на рабочем столе
+
+Remove the Start menu shortcut
+de Startmenü-Verknüpfung entfernen
+pl Usuń skrót z menu Start
+uk Видалити ярлик з меню «Пуск»
+ru Удалить ярлык из меню «Пуск»
+
+Create a Start menu shortcut
+de Startmenü-Verknüpfung erstellen
+pl Utwórz skrót w menu Start
+uk Створити ярлик у меню «Пуск»
+ru Создать ярлык в меню «Пуск»
+
+Remove the app menu shortcut
+de Verknüpfung im App-Menü entfernen
+pl Usuń skrót z menu aplikacji
+uk Видалити ярлик з меню програм
+ru Удалить ярлык из меню приложений
+
+Create an app menu shortcut
+de Verknüpfung im App-Menü erstellen
+pl Utwórz skrót w menu aplikacji
+uk Створити ярлик у меню програм
+ru Создать ярлык в меню приложений
+
+Install folder: {} (click to change)
+de Installationsordner: {} (klicken zum Ändern)
+pl Folder instalacji: {} (kliknij, aby zmienić)
+uk Папка встановлення: {} (натисни, щоб змінити)
+ru Папка установки: {} (нажми, чтобы изменить)
+
+Check for updates
+de Nach Updates suchen
+pl Sprawdź aktualizacje
+uk Перевірити оновлення
+ru Проверить обновления
+
+Open the game folder
+de Spielordner öffnen
+pl Otwórz folder gry
+uk Відкрити папку гри
+ru Открыть папку игры
+
+Repair (download the game again)
+de Reparieren (Spiel neu herunterladen)
+pl Napraw (pobierz grę ponownie)
+uk Відновити (завантажити гру знову)
+ru Восстановить (скачать игру заново)
+
+Uninstall the game...
+de Spiel deinstallieren...
+pl Odinstaluj grę...
+uk Видалити гру...
+ru Удалить игру...
+
+Install folder: back to the default
+de Installationsordner: zurück zum Standard
+pl Folder instalacji: przywróć domyślny
+uk Папка встановлення: повернути стандартну
+ru Папка установки: вернуть стандартную
+
+Launcher {} · {} edition
+de Launcher {} · {}-Version
+pl Launcher {} · wersja {}
+uk Лаунчер {} · версія {}
+ru Лаунчер {} · версия {}
+
+{} MB download · {} MB unzipped
+de {} MB Download · {} MB entpackt
+pl {} MB do pobrania · {} MB po rozpakowaniu
+uk {} МБ завантаження · {} МБ розпаковано
+ru {} МБ загрузка · {} МБ распаковано
+
+{} MB unzipped
+de {} MB entpackt
+pl {} MB po rozpakowaniu
+uk {} МБ розпаковано
+ru {} МБ распаковано
+
+The language changes at once; the tray menu after a restart.
+de Die Sprache wechselt sofort, das Menü im Infobereich nach einem Neustart.
+pl Język zmienia się od razu, menu w zasobniku po ponownym uruchomieniu.
+uk Мова змінюється одразу, меню в треї після перезапуску.
+ru Язык меняется сразу, меню в трее после перезапуска.
+
+# ---- account
+New account
+de Neues Konto
+pl Nowe konto
+uk Новий акаунт
+ru Новый аккаунт
+
+Your recovery code
+de Dein Wiederherstellungscode
+pl Twój kod odzyskiwania
+uk Твій код відновлення
+ru Твой код восстановления
+
+Your account
+de Dein Konto
+pl Twoje konto
+uk Твій акаунт
+ru Твой аккаунт
+
+Log in once here and the game starts logged in.
+de Melde dich hier einmal an, dann startet das Spiel angemeldet.
+pl Zaloguj się tu raz, a gra uruchomi się już zalogowana.
+uk Увійди тут один раз, і гра запускатиметься вже з входом.
+ru Войди здесь один раз, и игра будет запускаться уже с входом.
+
+Name (letters, numbers or _)
+de Name (Buchstaben, Zahlen oder _)
+pl Nazwa (litery, cyfry lub _)
+uk Ім'я (літери, цифри або _)
+ru Имя (буквы, цифры или _)
+
+Password
+de Passwort
+pl Hasło
+uk Пароль
+ru Пароль
+
+Password again
+de Passwort wiederholen
+pl Powtórz hasło
+uk Пароль ще раз
+ru Пароль ещё раз
+
+Type your name and password.
+de Gib deinen Namen und dein Passwort ein.
+pl Wpisz nazwę i hasło.
+uk Введи ім'я та пароль.
+ru Введи имя и пароль.
+
+Names only have letters (A-Z), numbers and _ (no spaces or other signs).
+de Namen haben nur Buchstaben (A-Z), Zahlen und _ (keine Leerzeichen oder andere Zeichen).
+pl Nazwy mają tylko litery (A-Z), cyfry i _ (bez spacji i innych znaków).
+uk Імена мають лише літери (A-Z), цифри та _ (без пробілів та інших знаків).
+ru Имена состоят только из букв (A-Z), цифр и _ (без пробелов и других знаков).
+
+Logging in...
+de Anmeldung...
+pl Logowanie...
+uk Вхід...
+ru Вход...
+
+Create an account
+de Konto erstellen
+pl Utwórz konto
+uk Створити акаунт
+ru Создать аккаунт
+
+Forgot your password? (website)
+de Passwort vergessen? (Webseite)
+pl Nie pamiętasz hasła? (strona)
+uk Забув пароль? (сайт)
+ru Забыл пароль? (сайт)
+
+Name: 3-16 letters (A-Z), numbers or _ (no spaces or other signs)\nPassword: 8-64 characters, any signs allowed (not your name, nothing easy like 12345678)
+de Name: 3-16 Buchstaben (A-Z), Zahlen oder _ (keine Leerzeichen oder andere Zeichen)\nPasswort: 8-64 Zeichen, alle Zeichen erlaubt (nicht dein Name, nichts Einfaches wie 12345678)
+pl Nazwa: 3-16 liter (A-Z), cyfr lub _ (bez spacji i innych znaków)\nHasło: 8-64 znaki, dowolne znaki (nie twoja nazwa, nic prostego jak 12345678)
+uk Ім'я: 3-16 літер (A-Z), цифр або _ (без пробілів та інших знаків)\nПароль: 8-64 символи, будь-які знаки (не твоє ім'я, нічого простого на кшталт 12345678)
+ru Имя: 3-16 букв (A-Z), цифр или _ (без пробелов и других знаков)\nПароль: 8-64 символа, любые знаки (не твоё имя, ничего простого вроде 12345678)
+
+Create account
+de Konto erstellen
+pl Utwórz konto
+uk Створити акаунт
+ru Создать аккаунт
+
+Names have 3-16 letters (A-Z), numbers or _ (no spaces or other signs).
+de Namen haben 3-16 Buchstaben (A-Z), Zahlen oder _ (keine Leerzeichen oder andere Zeichen).
+pl Nazwy mają 3-16 liter (A-Z), cyfr lub _ (bez spacji i innych znaków).
+uk Імена мають 3-16 літер (A-Z), цифр або _ (без пробілів та інших знаків).
+ru Имена из 3-16 букв (A-Z), цифр или _ (без пробелов и других знаков).
+
+The password needs at least 8 characters.
+de Das Passwort braucht mindestens 8 Zeichen.
+pl Hasło musi mieć co najmniej 8 znaków.
+uk Пароль має містити щонайменше 8 символів.
+ru В пароле должно быть не меньше 8 символов.
+
+The passwords are not the same.
+de Die Passwörter sind nicht gleich.
+pl Hasła się różnią.
+uk Паролі не збігаються.
+ru Пароли не совпадают.
+
+Creating your account...
+de Dein Konto wird erstellt...
+pl Tworzenie konta...
+uk Створення акаунта...
+ru Создание аккаунта...
+
+No email needed. You get a recovery code: write it down, it's the only way to reset your password.
+de Keine E-Mail nötig. Du bekommst einen Wiederherstellungscode: schreib ihn auf, nur damit kannst du dein Passwort zurücksetzen.
+pl Bez e-maila. Dostaniesz kod odzyskiwania: zapisz go, to jedyny sposób na zresetowanie hasła.
+uk Пошта не потрібна. Ти отримаєш код відновлення: запиши його, це єдиний спосіб скинути пароль.
+ru Почта не нужна. Ты получишь код восстановления: запиши его, это единственный способ сбросить пароль.
+
+Write it down or save it somewhere safe. It's the only way to reset your password, and it's shown only now.
+de Schreib ihn auf oder speichere ihn sicher. Nur damit kannst du dein Passwort zurücksetzen, und er wird nur jetzt angezeigt.
+pl Zapisz go lub przechowaj w bezpiecznym miejscu. To jedyny sposób na zresetowanie hasła i jest pokazany tylko teraz.
+uk Запиши його або збережи в надійному місці. Це єдиний спосіб скинути пароль, і він показується лише зараз.
+ru Запиши его или сохрани в надёжном месте. Это единственный способ сбросить пароль, и он показывается только сейчас.
+
+Logged in as {}. The game starts logged in with this account.
+de Angemeldet als {}. Das Spiel startet mit diesem Konto angemeldet.
+pl Zalogowano jako {}. Gra uruchomi się zalogowana na to konto.
+uk Вхід як {}. Гра запускатиметься з цим акаунтом.
+ru Вход как {}. Игра будет запускаться с этим аккаунтом.
+
+Account page on floppamining.com
+de Kontoseite auf floppamining.com
+pl Strona konta na floppamining.com
+uk Сторінка акаунта на floppamining.com
+ru Страница аккаунта на floppamining.com
+
+Log out
+de Abmelden
+pl Wyloguj się
+uk Вийти з акаунта
+ru Выйти из аккаунта
+
+Close the game to log out.
+de Schließe das Spiel, um dich abzumelden.
+pl Zamknij grę, aby się wylogować.
+uk Закрий гру, щоб вийти з акаунта.
+ru Закрой игру, чтобы выйти из аккаунта.
+
+Close
+de Schließen
+pl Zamknij
+uk Закрити
+ru Закрыть
+
+Back
+de Zurück
+pl Wstecz
+uk Назад
+ru Назад
+
+I wrote it down
+de Ich habe ihn aufgeschrieben
+pl Zapisałem go
+uk Я записав його
+ru Я записал его
+
+Can't reach the server. Check your internet.
+de Der Server ist nicht erreichbar. Prüfe dein Internet.
+pl Brak połączenia z serwerem. Sprawdź internet.
+uk Немає зв'язку з сервером. Перевір інтернет.
+ru Нет связи с сервером. Проверь интернет.
+
+Too many tries. Wait a few minutes.
+de Zu viele Versuche. Warte ein paar Minuten.
+pl Za dużo prób. Poczekaj kilka minut.
+uk Забагато спроб. Зачекай кілька хвилин.
+ru Слишком много попыток. Подожди несколько минут.
+
+This account is banned: {}
+de Dieses Konto ist gesperrt: {}
+pl To konto jest zablokowane: {}
+uk Цей акаунт заблоковано: {}
+ru Этот аккаунт заблокирован: {}
+
+Server problem ({})
+de Serverproblem ({})
+pl Problem z serwerem ({})
+uk Проблема з сервером ({})
+ru Проблема с сервером ({})
+
+Copy
+de Kopieren
+pl Kopiuj
+uk Копіювати
+ru Копировать
+
+Name
+de Name
+pl Nazwa
+uk Ім'я
+ru Имя

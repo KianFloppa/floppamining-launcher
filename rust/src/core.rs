@@ -200,13 +200,13 @@ pub fn pick_folder(start: &Path) -> Option<Option<PathBuf>> {
     // 3.6.0: Windows' own folder dialog (the same one Explorer uses)
     #[cfg(windows)]
     {
-        return Some(rfd::FileDialog::new().set_title("Where should the Floppa games be installed?").set_directory(start).pick_folder());
+        return Some(rfd::FileDialog::new().set_title(crate::i18n::tr("Where should the Floppa games be installed?")).set_directory(start).pick_folder());
     }
     #[allow(unreachable_code)]
     let st = start.to_string_lossy().to_string();
     let tries: [(&str, Vec<String>); 2] = [
-        ("zenity", vec!["--file-selection".into(), "--directory".into(), "--title=Where should the Floppa games be installed?".into(), format!("--filename={st}/")]),
-        ("kdialog", vec!["--title".into(), "Where should the Floppa games be installed?".into(), "--getexistingdirectory".into(), st.clone()]),
+        ("zenity", vec!["--file-selection".into(), "--directory".into(), format!("--title={}", crate::i18n::tr("Where should the Floppa games be installed?")), format!("--filename={st}/")]),
+        ("kdialog", vec!["--title".into(), crate::i18n::tr("Where should the Floppa games be installed?"), "--getexistingdirectory".into(), st.clone()]),
     ];
     for (prog, args) in tries {
         let Ok(out) = std::process::Command::new(prog).args(&args).output() else { continue };
@@ -358,10 +358,16 @@ pub fn short_date(iso: &str) -> String {
     let today = (now + 3600) / 86400;   // the players are mostly in Europe: close enough for "today"
     let ago = today - days_from_civil(p[0], p[1], p[2]);
     const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    // 3.8.0: in the launcher's language ("vor 3 Tagen", "3 дня назад"); other languages write the date with numbers
+    let lang = crate::i18n::lang();
     match ago {
-        0 => "today".into(),
-        1 => "yesterday".into(),
-        2..=6 => format!("{ago} days ago"),
+        0 => crate::i18n::tr("today"),
+        1 => crate::i18n::tr("yesterday"),
+        2..=6 => {
+            let n = crate::i18n::count(ago as u64, "day");
+            match lang { "de" => format!("vor {n}"), "pl" => format!("{n} temu"), "uk" | "ru" => format!("{n} {}", if lang == "uk" { "тому" } else { "назад" }), _ => format!("{n} ago") }
+        }
+        _ if lang != "en" => format!("{:02}.{:02}.{}", p[2], p[1], p[0]),
         _ => format!("{} {} {}", p[2], M[((p[1] - 1).clamp(0, 11)) as usize], p[0]),
     }
 }
@@ -880,7 +886,7 @@ pub fn set_autostart(on: bool) {
 // ---------------------------------------------------------------- notifications
 pub fn toast(title: &str, body: &str) {
     let mut n = notify_rust::Notification::new();
-    n.summary(title).body(body);
+    n.summary(&crate::i18n::tr(title)).body(&crate::i18n::tr(body));
     #[cfg(target_os = "linux")]
     n.appname(APP_NAME);
     let _ = n.show();
