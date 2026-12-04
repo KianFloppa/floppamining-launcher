@@ -30,6 +30,7 @@ pub struct Game {
     pub site: &'static str,
     pub notes: &'static str,   // 3.1.1: the "Patch notes" button (a game without patch note pages links its download page)
     pub in_work: bool,         // 3.1.6: not finished yet (public test, open beta): hidden while "Hide in-work games" is on
+    pub cancelled: bool,       // 3.9.2: a cancelled project, still playable: hidden while "Hide cancelled games" is on
     pub home: &'static str,    // 3.1.4: the game's own website; its main picture (the hero) is the launcher's background
     pub kind: &'static str,    // 3.6.0: the game menu's second line ("Digging game · free to play"), like floppaland.com
     pub color: [u8; 3],        // 3.6.0: its title colour in the game menu (the colours of floppaland.com's game menu)
@@ -38,44 +39,46 @@ pub struct Game {
 pub const GAMES: [Game; 6] = [
     Game { id: "mining", title: "Floppa Mining", tag: "FREE TO PLAY", dir: "game", manifest: "/launcher/latest.json",
         news: "/launcher/news.json", exe: "FloppaMining.exe", site: "https://floppamining.com",
-        notes: "https://floppamining.com/updates/", in_work: false, home: "https://floppamining.com",
+        notes: "https://floppamining.com/updates/", in_work: false, cancelled: false, home: "https://floppamining.com",
         kind: "Digging game", color: [0xff, 0xd1, 0x66] },
     Game { id: "felony", title: "Floppa Felony", tag: "PUBLIC TEST", dir: "felony", manifest: "/launcher/felony.json",
         news: "/launcher/felony_news.json", exe: "FloppaFelony.exe", site: "https://felony.floppaland.com",
-        notes: "https://felony.floppaland.com/updates/", in_work: true, home: "https://felony.floppaland.com",
+        notes: "https://felony.floppaland.com/updates/", in_work: true, cancelled: false, home: "https://felony.floppaland.com",
         kind: "Cops & robbers", color: [0xe0, 0x8a, 0x3c] },
     // 3.1 (2026-11-19): Floppa Mystery, public test (its own manifest + news on floppamining.com, like Felony)
     Game { id: "mystery", title: "Floppa Mystery", tag: "OPEN BETA", dir: "mystery", manifest: "/launcher/mystery.json",
         news: "/launcher/mystery_news.json", exe: "FloppaMystery.exe", site: "https://floppamining.com/download",
-        notes: "https://floppamining.com/download/", in_work: true, home: "https://floppamystery.pages.dev",
+        notes: "https://floppamining.com/download/", in_work: true, cancelled: false, home: "https://floppamystery.pages.dev",
         kind: "Murder mystery", color: [0xd8, 0xdc, 0xe4] },
     // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery). 3.7.2: open
     // beta, shown to everyone. 3.7.3 (2026-12-03, Kian: "aim and bedwars should be hidden theyre still in-work"): in-work
-    // 3.9.1 (2026-12-04, Kian: a cancelled project, but its servers stay online): tag CANCELLED, still in-work (hidden
-    // while "Hide in-work games" is on), still installs and plays
+    // 3.9.1 (2026-12-04, Kian: a cancelled project, but its servers stay online): tag CANCELLED. 3.9.2 (Kian: "a
+    // seperate checkmark for hide cancelled games (on by default)"): not in-work any more but cancelled: hidden while
+    // "Hide cancelled games" is on, in its own "Cancelled" part of the game menu, with a notice on its page
     Game { id: "bedwars", title: "Floppa Bedwars", tag: "CANCELLED", dir: "bedwars", manifest: "/launcher/bedwars.json",
         news: "/launcher/bedwars_news.json", exe: "FloppaBedwars.exe", site: "https://floppabedwars.pages.dev",
-        notes: "https://floppabedwars.pages.dev/updates/", in_work: true, home: "https://floppabedwars.pages.dev",
+        notes: "https://floppabedwars.pages.dev/updates/", in_work: false, cancelled: true, home: "https://floppabedwars.pages.dev",
         kind: "Team battles", color: [0xff, 0x6b, 0x5e] },
     // 3.6.3 (2026-11-30): Floppa Aim, the aim trainer (manifest + news on floppamining.com, like Bedwars); 3.7.3: in-work
     Game { id: "aim", title: "Floppa Aim", tag: "NEW", dir: "aim", manifest: "/launcher/aim.json",
         news: "/launcher/aim_news.json", exe: "FloppaAim.exe", site: "https://floppaaim.pages.dev",
-        notes: "https://floppaaim.pages.dev/updates/", in_work: true, home: "https://floppaaim.pages.dev",
+        notes: "https://floppaaim.pages.dev/updates/", in_work: true, cancelled: false, home: "https://floppaaim.pages.dev",
         kind: "Aim trainer", color: [0x3c, 0xd2, 0xff] },
     // 3.7.0 (2026-12-02): Floppa Rivals, the free-for-all arena shooter, early test against bots (manifest + news on
     // floppamining.com, like Aim); in-work: hidden while "Hide in-work games" is on (the default)
     Game { id: "rivals", title: "Floppa Rivals", tag: "EARLY TEST", dir: "rivals", manifest: "/launcher/rivals.json",
         news: "/launcher/rivals_news.json", exe: "FloppaRivals.exe", site: "https://flopparivals.pages.dev",
-        notes: "https://flopparivals.pages.dev/updates/", in_work: true, home: "https://flopparivals.pages.dev",
+        notes: "https://flopparivals.pages.dev/updates/", in_work: true, cancelled: false, home: "https://flopparivals.pages.dev",
         kind: "Arena shooter", color: [0xff, 0x8a, 0x3d] },
 ];
 
 /// The games the launcher shows (3.1.6). With "Hide in-work games" on (the default), a game that is not finished
 /// yet only shows if it is already installed on this PC, so nobody loses a game they play by updating the launcher.
-pub fn shown_games(hide_in_work: bool) -> Vec<&'static Game> {
+/// 3.9.2: "Hide cancelled games" (on by default) does the same for cancelled games.
+pub fn shown_games(hide_in_work: bool, hide_cancelled: bool) -> Vec<&'static Game> {
     // 3.6.1 (Kian): "Hide in-work games" hides them, installed or not (until 3.6.0 an installed one still showed).
     // Their files stay; turning the setting off shows them again.
-    GAMES.iter().filter(|g| !(hide_in_work && g.in_work)).collect()
+    GAMES.iter().filter(|g| !(hide_in_work && g.in_work) && !(hide_cancelled && g.cancelled)).collect()
 }
 
 fn has_files(id: &str) -> bool {

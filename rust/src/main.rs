@@ -278,7 +278,7 @@ impl App {
         }
         set_install_dir(&cfg.get_str("launcher", "install_dir", ""));
         let want = cfg.get_str("launcher", "game", "mining");
-        let cur = if shown_games(cfg.get_bool("launcher", "hide_in_work", true)).iter().any(|g| g.id == want) { want } else { "mining".into() };
+        let cur = if shown_games(cfg.get_bool("launcher", "hide_in_work", true), cfg.get_bool("launcher", "hide_cancelled", true)).iter().any(|g| g.id == want) { want } else { "mining".into() };
         let mut bg = HashMap::new();
         for (k, bytes) in [("mining", &include_bytes!("../assets/bg.jpg")[..]), ("felony", &include_bytes!("../assets/bg_felony.jpg")[..]),
             ("mystery", &include_bytes!("../assets/bg_mystery.jpg")[..]), ("bedwars", &include_bytes!("../assets/bg_bedwars.jpg")[..]),
@@ -1301,7 +1301,7 @@ impl App {
         // Patch notes, Website, FloppaChat, the account (the whole name) and the settings. No tag line any more: the
         // edition is in the settings and at the bottom.
         let g = game(&self.cur);
-        let shown = shown_games(self.cfg.get_bool("launcher", "hide_in_work", true));
+        let shown = shown_games(self.cfg.get_bool("launcher", "hide_in_work", true), self.cfg.get_bool("launcher", "hide_cancelled", true));
         let has_menu = shown.len() > 1;   // one game showing: no arrow, no menu
         let gear = Rect::from_min_size(Pos2::new(1068.0 - 46.0, 27.0), Vec2::new(46.0, 40.0));
         if button(ui, gear, "⚙", 20.0, Look::Dark, true).clicked() { self.settings_open = !self.settings_open; self.menu_open = false; }
@@ -1387,6 +1387,15 @@ impl App {
             if button(ui, r, "A new launcher is out: click to download it", 15.0, Look::Dark, true).clicked() { open_url(&format!("{}/download/", site())); }
         }
 
+        // 3.9.2 (Kian, 2026-12-04): a cancelled game says so on its page, above its patch notes
+        if g.cancelled {
+            let r = Rect::from_min_size(Pos2::new(32.0, 244.0), Vec2::new(1036.0, 40.0));
+            p.rect(r, CornerRadius::same(10), Color32::from_rgba_unmultiplied(58, 29, 29, 235), Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 120, 120, 110)), StrokeKind::Inside);
+            p.t(Pos2::new(r.min.x + 16.0, r.center().y), Align2::LEFT_CENTER,
+                format!("{} is a cancelled project: no more updates. It stays playable, and its servers stay online.", g.title),
+                font(16.0), Color32::from_rgb(0xff, 0xd9, 0xd9));
+        }
+
         // news
         p.t(Pos2::new(32.0, 300.0), Align2::LEFT_TOP, "LATEST UPDATES", font(15.0), GOLD);
         if self.news.is_empty() {
@@ -1463,10 +1472,11 @@ impl App {
     /// ones first, the current one marked. A click switches; a click outside closes it.
     fn draw_game_menu(&mut self, ui: &mut egui::Ui, anchor: Rect, shown: &[&'static Game]) {
         let p = ui.painter().clone();
-        let free: Vec<&Game> = shown.iter().copied().filter(|g| !g.in_work).collect();
-        let work: Vec<&Game> = shown.iter().copied().filter(|g| g.in_work).collect();
+        let free: Vec<&Game> = shown.iter().copied().filter(|g| !g.in_work && !g.cancelled).collect();
+        let work: Vec<&Game> = shown.iter().copied().filter(|g| g.in_work && !g.cancelled).collect();
+        let gone: Vec<&Game> = shown.iter().copied().filter(|g| g.cancelled).collect();   // 3.9.2
         let row_h = 64.0;
-        let heads = [!free.is_empty(), !work.is_empty()].iter().filter(|x| **x).count() as f32;
+        let heads = [!free.is_empty(), !work.is_empty(), !gone.is_empty()].iter().filter(|x| **x).count() as f32;
         let h = 12.0 + heads * 30.0 + shown.len() as f32 * row_h + 8.0;
         let panel = Rect::from_min_size(Pos2::new(24.0, anchor.max.y + 10.0), Vec2::new(420.0, h));
         let outside = ui.ctx().input(|i| i.pointer.any_click() && i.pointer.interact_pos().map(|q| !panel.contains(q) && !anchor.contains(q)).unwrap_or(false));
@@ -1474,7 +1484,7 @@ impl App {
         p.rect(panel, CornerRadius::same(16), Color32::from_rgb(7, 9, 14), Stroke::new(1.0_f32, Color32::from_white_alpha(36)), StrokeKind::Inside);
         let mut y = panel.min.y + 10.0;
         let mut pick = None;
-        for (head, list) in [("FREE TO PLAY", &free), ("PUBLIC TESTS AND BETAS", &work)] {
+        for (head, list) in [("FREE TO PLAY", &free), ("PUBLIC TESTS AND BETAS", &work), ("CANCELLED, STILL PLAYABLE", &gone)] {
             if list.is_empty() { continue; }
             if y > panel.min.y + 12.0 { p.hline(panel.min.x + 12.0..=panel.max.x - 12.0, y, Stroke::new(1.0_f32, Color32::from_white_alpha(26))); }
             p.t(Pos2::new(panel.min.x + 20.0, y + 16.0), Align2::LEFT_CENTER, head, font(13.0), Color32::from_white_alpha(150));
@@ -1633,8 +1643,9 @@ impl App {
 
     fn draw_settings(&mut self, ui: &mut egui::Ui, gear: Rect) {
         let lin = IS_LINUX;
-        let toggles: [(&str, &str, &str, bool); 5] = [
+        let toggles: [(&str, &str, &str, bool); 6] = [
             ("launcher", "hide_in_work", "Hide in-work games (public tests and betas)", true),
+            ("launcher", "hide_cancelled", "Hide cancelled games (no more updates, still playable)", true),
             ("launcher", "quit_on_play", "Quit the launcher when the game starts (off: it waits in the tray)", false),
             ("win", "notify", if lin { "Notifications for new updates" } else { "Windows notifications for new updates" }, false),
             ("win", "autostart", if lin { "Start with the PC (in the tray)" } else { "Start with Windows (in the tray)" }, false),
@@ -1705,8 +1716,11 @@ impl App {
                 self.cfg.set_bool(sec, key, !on);
                 self.cfg.save();
                 if key == "autostart" { set_autostart(!on); }
-                // turned on while an in-work game is open: back to the first game that still shows
-                if key == "hide_in_work" && !on && !self.busy && !shown_games(true).iter().any(|g| g.id == self.cur) { self.switch_game("mining"); }
+                // turned on while an in-work (3.9.2: or cancelled) game is open: back to the first game
+                if (key == "hide_in_work" || key == "hide_cancelled") && !on && !self.busy
+                    && !shown_games(self.cfg.get_bool("launcher", "hide_in_work", true), self.cfg.get_bool("launcher", "hide_cancelled", true)).iter().any(|g| g.id == self.cur) {
+                    self.switch_game("mining");
+                }
                 if key == "notify" && !on { toast(APP_NAME, "Notifications are on. You'll get one when a new Floppa Mining update is out."); }
             }
             y += 32.0;

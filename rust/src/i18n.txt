@@ -112,6 +112,18 @@ pl OTWARTA BETA
 uk ВІДКРИТА БЕТА
 ru ОТКРЫТАЯ БЕТА
 
+CANCELLED
+de EINGESTELLT
+pl ANULOWANA
+uk СКАСОВАНО
+ru ОТМЕНЕНА
+
+CANCELLED, STILL PLAYABLE
+de EINGESTELLT, WEITER SPIELBAR
+pl ANULOWANE, NADAL GRYWALNE
+uk СКАСОВАНІ, ДОСІ МОЖНА ГРАТИ
+ru ОТМЕНЕНЫ, НО ИГРАТЬ МОЖНО
+
 EARLY TEST
 de FRÜHER TEST
 pl WCZESNY TEST
@@ -265,6 +277,18 @@ de Offene Beta {}
 pl Otwarta beta {}
 uk Відкрита бета {}
 ru Открытая бета {}
+
+Cancelled {}
+de Eingestellt {}
+pl Anulowana {}
+uk Скасовано {}
+ru Отменена {}
+
+{} is a cancelled project: no more updates. It stays playable, and its servers stay online.
+de {} ist ein eingestelltes Projekt: keine Updates mehr. Es bleibt spielbar, und die Server bleiben online.
+pl {} to anulowany projekt: nie będzie więcej aktualizacji. Nadal można grać, a serwery zostają online.
+uk {} — скасований проєкт: оновлень більше не буде. У нього й далі можна грати, сервери залишаються онлайн.
+ru {} — отменённый проект: обновлений больше не будет. В него по-прежнему можно играть, серверы остаются онлайн.
 
 Open Beta {}
 de Offene Beta {}
@@ -709,6 +733,12 @@ de In Arbeit befindliche Spiele ausblenden (öffentliche Tests und Betas)
 pl Ukryj gry w budowie (testy publiczne i bety)
 uk Приховати ігри в розробці (публічні тести та бети)
 ru Скрыть игры в разработке (открытые тесты и беты)
+
+Hide cancelled games (no more updates, still playable)
+de Eingestellte Spiele ausblenden (keine Updates mehr, weiter spielbar)
+pl Ukryj anulowane gry (bez aktualizacji, nadal grywalne)
+uk Приховати скасовані ігри (без оновлень, але можна грати)
+ru Скрыть отменённые игры (без обновлений, но играть можно)
 
 Quit the launcher when the game starts (off: it waits in the tray)
 de Launcher beim Spielstart beenden (aus: er wartet im Infobereich)
