@@ -73,6 +73,9 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
 - Background: see "Backgrounds" below.
 
 ## Floppa Bedwars (launcher 3.5.6, 2026-11-27, early test, in-work; open beta since launcher 3.7.2, 2026-12-03)
+**Cancelled since 2026-12-04 (launcher 3.9.1: tag CANCELLED, versions "Cancelled 0.1.32").** Kian: keep it online
+but make it clear everywhere that it is a cancelled project; its servers stay online. It stays in the list (in-work,
+so hidden while "Hide in-work games" is on) and still installs and plays. 0.1.32 is its last version.
 - 3.7.2 (Kian: "release"): tag OPEN BETA, not in-work any more (shown to everyone), versions show as "Open beta 0.1.21".
 - Manifest `floppamining.com/launcher/bedwars.json` + news `/launcher/bedwars_news.json`, made by floppatreasure-site
   `tools/pages.py` from the `bedwars` block of `tools/launcher.json`. Versions showed as "Early test 0.1.0" until 3.7.1.

@@ -51,7 +51,9 @@ pub const GAMES: [Game; 6] = [
         kind: "Murder mystery", color: [0xd8, 0xdc, 0xe4] },
     // 3.5.6 (2026-11-27): Floppa Bedwars, early test (manifest + news on floppamining.com, like Mystery). 3.7.2: open
     // beta, shown to everyone. 3.7.3 (2026-12-03, Kian: "aim and bedwars should be hidden theyre still in-work"): in-work
-    Game { id: "bedwars", title: "Floppa Bedwars", tag: "OPEN BETA", dir: "bedwars", manifest: "/launcher/bedwars.json",
+    // 3.9.1 (2026-12-04, Kian: a cancelled project, but its servers stay online): tag CANCELLED, still in-work (hidden
+    // while "Hide in-work games" is on), still installs and plays
+    Game { id: "bedwars", title: "Floppa Bedwars", tag: "CANCELLED", dir: "bedwars", manifest: "/launcher/bedwars.json",
         news: "/launcher/bedwars_news.json", exe: "FloppaBedwars.exe", site: "https://floppabedwars.pages.dev",
         notes: "https://floppabedwars.pages.dev/updates/", in_work: true, home: "https://floppabedwars.pages.dev",
         kind: "Team battles", color: [0xff, 0x6b, 0x5e] },
@@ -342,7 +344,7 @@ fn vname_old(v: &str) -> String {
 pub fn vname_for(game_id: &str, v: &str) -> String {
     match game_id {
         "mystery" => format!("Open beta {v}"),
-        "bedwars" => format!("Open beta {v}"),   // 3.7.2 (was "Early test")
+        "bedwars" => format!("Cancelled {v}"),   // 3.9.1: a cancelled project (3.7.2 "Open beta", before "Early test")
         "aim" => format!("Version {v}"),
         "rivals" => format!("Early test {v}"),
         "felony" => vname_old(v),
