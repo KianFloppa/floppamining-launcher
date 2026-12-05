@@ -18,7 +18,7 @@ Patch notes: https://floppamining.com/updates/ · Guides: https://floppamining.c
 **3.0 is written in Rust (`rust/`; 3.2.0 adds FloppaChat, see "FloppaChat" at the end; 3.3.0 tells friends IN LAUNCHER, see the end):** same screen, games, settings and files as the Godot launcher (main.gd, kept as the
 fallback until 3.0 is confirmed on Windows), but a ~5 MB exe instead of ~105 MB, no PowerShell, no game engine.
 Build: `cd rust && cargo build --release` (Linux) and `cargo build --release --target x86_64-pc-windows-gnu` (Windows,
-needs `mingw-w64`). Zip `FloppaLauncher.exe` / `FloppaLauncher.x86_64` as `builds/FloppaLauncher-<v>.zip` / `-linux.zip`.
+needs `mingw-w64`). Zip `FloppaLauncher.exe` / `FloppaLauncher.x86_64` as `FloppaLauncher-<v>.zip` / `-linux.zip` (the Windows one comes from the MSVC workflow; publish the Linux one with `python3 tools/publish.py`).
 Tests: `cargo test --release` (api_test needs the game server on 127.0.0.1:8799: floppatreasure-game/server `npx wrangler dev --port 8799 --local`),
 screenshots: `FloppaLauncher --site=http://127.0.0.1:8124 --no-self-update --open=settings|login|signup --shot=/tmp/x.png`.
 Updating from Godot 2.x: the old launcher downloads the zip, swaps in the new exe and starts it; the Rust launcher waits
@@ -32,7 +32,13 @@ Download: https://floppamining.com/download/
 - One launcher at a time (127.0.0.1:47732). The game sends "update" there when a new version is out (or starts the launcher with --update from the path in launcher_path.txt, which the launcher writes next to the game's login file).
 - Stays in the tray while the game runs (button shows IN GAME), keeps checking for updates; optional Windows notifications for new updates (Settings, off by default). Icons are PNG/ICO (SVG text can't be drawn by Godot: blank icons before 1.8).
 - Installs to `%APPDATA%\FloppaMining\game`, checks the sha256 of every download.
-- The game and launcher builds are in `builds/` (GitHub Releases can't be created from the AI sessions). Delete builds older than the last 2 to keep the repo small.
+- **Downloads (2026-12-05):** every game and launcher build is on the GitHub release **"downloads"**, not in the repo:
+  `https://github.com/KianFloppa/floppamining-launcher/releases/download/downloads/<file>` (blobs `<sha256>.zst` sit there
+  too, without the files/ folder). AI sessions can't create releases, so `python3 tools/publish.py FILE...` pushes the files
+  to the branch `incoming`, the workflow "Publish builds" uploads them (and signs an unsigned Android apk) and deletes the
+  branch; publish.py waits until each file is served with the same sha256. Never commit builds to main again: release
+  files don't count towards the repo size, commits do (it hit 5.5 GB). The old `builds/` folder on main is only kept
+  until every old link points at the release.
 - **Repo size:** git keeps every deleted zip in the history (GitHub blocks at 5 GB). Cleaned with `git filter-repo --path-glob 'builds/*.zip' --invert-paths` in a fresh full clone (`pip install git-filter-repo`), the current zips re-added in one commit, `git push --force-with-lease=main:<old tip>` (2026-11-16: 4.3 GB to 284 MB; 2026-11-20: 4.0 GB to about 650 MB, and again at 1.08 GB and at about 1.09 GB (Floppa Mystery 0.1.16, to about 670 MB); it grows about 2.5 GB a day on busy release days). After a release check `gh api repos/KianFloppa/floppamining-launcher --jq .size` (KB; `du -sh .git` is wrong in shallow clones); above 1 GB, clean the same way (Kian OK'd it). 2026-11-30: about 7.7 GB, cleaned with `.github/workflows/shrink.yml` instead (it needs no big disk here: Actions > Shrink the repo > Run workflow with the builds to keep, download the `shrunk` artifact, `git init --bare`, `git fetch <bundle> main:main`, check the kept files, `git push --force-with-lease=main:<old_tip from the artifact>`): 512 MB left. 2026-12-05: about 5.5 GB, shrunk with `keep=ALL` (new option: keeps every file builds/ has now, folders like builds/files/ included; all 107 files checked identical by blob sha): about 1 GB. GitHub's size number updates a while later. After a cleanup: fresh clones, or `git pull --rebase` (never a plain merge pull, it brings the old zips back).
   The game's source code is private; only the builds are here.
 - **Security alerts (checked 2026-12-02):** Dependabot alert 1 (glib < 0.20, medium: unsound `VariantStrIter`
@@ -43,7 +49,7 @@ Download: https://floppamining.com/download/
 ## Release a new game version (for AI sessions)
 1. In the game repo: bump `config/version`, `godot --headless --path . --export-release "Windows" ../fmbuild/game/FloppaMining.exe`
 2. Zip it: `FloppaMining-<v>.zip` with `FloppaMining.exe` at the root. Linux (since 1.0.8): `--export-release "Linux" ../fmbuild/game-linux/FloppaMining.x86_64`, zip as `FloppaMining-<v>-linux.zip` (the launcher sets the run flag after unzipping).
-3. Put the zip in `builds/` of this repo, push.
+3. Publish the zips: `python3 tools/publish.py <zips>` (puts them on the release "downloads") (Floppa Mining: tools/release.py does it).
 4. In floppatreasure-site: update `tools/launcher.json` (game, url, size, sha256, and the `linux` block: url, size, sha256), `python3 tools/build.py`, push.
    Also the browser version (same version!): in floppatreasure-game `python3 tools/web_release.py ../floppatreasure-site`, then `python3 tools/pages.py` + `tools/build.py` in the site and push (it replaces play/g/<old version>/).
    The launcher shows UPDATE as soon as the site is live.
@@ -57,7 +63,7 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
 ## Floppa Felony (launcher 2.5, 2026-11-17)
 - Manifest `floppamining.com/launcher/felony.json` {game, url, size, sha256, exe} and news `/launcher/felony_news.json` (full links to felony.floppaland.com), both made by floppatreasure-site `tools/pages.py` from the `felony` block of `tools/launcher.json`. Never edit the two files themselves: every site build writes them again (until 2026-11-20 the block still said 117, so a Mystery release's build turned Felony back to 117).
 - Installed in `user://felony` (Mining stays in `user://game`). Felony has no lock port: the launcher watches the process it started.
-- Release: in floppaheist-game bump `config/version`, `godot --headless --path . --export-release "Windows Desktop" /tmp/felbuild/FloppaFelony.exe`, zip `FloppaFelony.exe` + `FloppaFelony.pck` as `builds/FloppaFelony-<v>.zip`, then in floppatreasure-site update the `felony` block of `tools/launcher.json` (game, url, size, sha256, and a `news` entry), `python3 tools/build.py`, push. No Linux build yet (the launcher says so on Linux).
+- Release: in floppaheist-game bump `config/version`, `godot --headless --path . --export-release "Windows Desktop" /tmp/felbuild/FloppaFelony.exe`, zip `FloppaFelony.exe` + `FloppaFelony.pck` as `FloppaFelony-<v>.zip`, publish it with `python3 tools/publish.py <zip>`, then in floppatreasure-site update the `felony` block of `tools/launcher.json` (game, url, size, sha256, and a `news` entry), `python3 tools/build.py`, push. No Linux build yet (the launcher says so on Linux).
 - Test: `tests/games_test.gd` (local copy of the site with latest.json + felony.json, see its header).
 
 ## Floppa Mystery (launcher 3.1, 2026-11-19; 3.1.1: the Patch notes button per game, `Game.notes`)
@@ -68,7 +74,7 @@ Export preset "Linux" -> `FloppaLauncher.x86_64`, zip as `FloppaLauncher-<v>-lin
   The game's update screen sends "update mystery" to 127.0.0.1:47732 (plain "update" = Floppa Mining).
 - The game reads the Floppa login the launcher writes (Mining's account.cfg), so it starts logged in.
 - Release: in floppamystery-game bump `config/version`, export the presets "Windows" (`FloppaMystery.exe`, pck embedded)
-  and "Linux" (`FloppaMystery.x86_64`), zip each as `FloppaMystery-<v>.zip` / `-linux.zip`, put them in `builds/`, push,
+  and "Linux" (`FloppaMystery.x86_64`), zip each as `FloppaMystery-<v>.zip` / `-linux.zip`, publish them with `python3 tools/publish.py <zips>` (puts them on the release "downloads"),
   then the `mystery` block in the site's `tools/launcher.json` + `python3 tools/build.py` + push.
 - Background: see "Backgrounds" below.
 
@@ -85,7 +91,7 @@ notes ("... is a cancelled project: no more updates. It stays playable, and its 
 - Installed in `<launcher folder>/bedwars`. Lock port 127.0.0.1:47734 while it runs. Reads Floppa Mining's login file
   when it has none of its own (shared account). Background: floppabedwars.pages.dev's hero (built-in `bg_bedwars.jpg`).
 - Release: in floppabedwars-game bump `config/version` + export presets "Windows" (`FloppaBedwars.exe`, pck embedded)
-  and "Linux" (`FloppaBedwars.x86_64`), zip as `FloppaBedwars-<v>.zip` / `-linux.zip` into `builds/`, push, then the
+  and "Linux" (`FloppaBedwars.x86_64`), zip as `FloppaBedwars-<v>.zip` / `-linux.zip` publish with `python3 tools/publish.py <zips>` (puts them on the release "downloads"), then the
   `bedwars` block in the site's `tools/launcher.json` + `python3 tools/build.py` + push.
 
 ## Floppa Aim (launcher 3.6.3, 2026-11-30, shown by default)
@@ -94,7 +100,7 @@ notes ("... is a cancelled project: no more updates. It stays playable, and its 
 - Installed in `<launcher folder>/aim`. Lock port 127.0.0.1:47735 while it runs. Background: floppaaim.pages.dev's hero
   (built-in `bg_aim.jpg`).
 - Release: in floppaaim-game bump `config/version` + export presets "Windows" (`FloppaAim.exe`, pck embedded) and
-  "Linux" (`FloppaAim.x86_64`), zip as `FloppaAim-<v>.zip` / `-linux.zip` into `builds/`, push, then the `aim` block in
+  "Linux" (`FloppaAim.x86_64`), zip as `FloppaAim-<v>.zip` / `-linux.zip` publish with `python3 tools/publish.py <zips>` (puts them on the release "downloads"), then the `aim` block in
   the site's `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppaaim-game `tools/web_release.py`.
 
 ## Floppa Rivals (launcher 3.7.0, 2026-12-02, early test, in-work)
@@ -106,7 +112,7 @@ notes ("... is a cancelled project: no more updates. It stays playable, and its 
 - In-work: hidden while "Hide in-work games" is on (the default), like Bedwars.
 - Release: in floppa-rivals-game bump `config/version` + export presets "Windows" (`FloppaRivals.exe` with
   `floppa_engine.dll` next to it, the Floppa Engine) and "Linux" (`FloppaRivals.x86_64` + `libfloppa_engine.so`), zip
-  as `FloppaRivals-<v>.zip` / `-linux.zip` into `builds/`, push, then the `rivals` block in the site's
+  as `FloppaRivals-<v>.zip` / `-linux.zip` publish with `python3 tools/publish.py <zips>` (puts them on the release "downloads"), then the `rivals` block in the site's
   `tools/launcher.json` + `python3 tools/build.py` + push. Browser build: floppa-rivals-game `tools/web_release.py`.
 
 ## Smaller downloads: zstd zips (launcher 3.7.1, 2026-12-02, Kian: "should we add the launcher update compression")
@@ -154,9 +160,9 @@ game**: it never shows in the game switcher. It has its own button in the top ba
   floppatreasure-site `tools/pages.py` from the `chat` block of `tools/launcher.json` (never edit the file itself).
 - Installed in `<launcher folder>/floppachat` (`version.txt` next to it). FloppaChat holds 127.0.0.1:47740 while it runs
   (one at a time; "show" there brings it to the front); the launcher uses that to know whether it's open.
-- Zips: `builds/FloppaChat-<v>.zip` (`FloppaChat.exe` + `WebView2Loader.dll`) and `-linux.zip` (`FloppaChat`).
+- Zips: `FloppaChat-<v>.zip` (`FloppaChat.exe` + `WebView2Loader.dll`) and `-linux.zip` (`FloppaChat`).
 - Release a new FloppaChat app: in floppachat `desktop/` bump the version in Cargo.toml, build both (desktop/README.md),
-  zip, put the zips in `builds/`, push; then the `chat` block in floppatreasure-site `tools/launcher.json` +
+  zip, publish them with `python3 tools/publish.py <zips>` (puts them on the release "downloads"); then the `chat` block in floppatreasure-site `tools/launcher.json` +
   `python3 tools/build.py` + push. Only needed when the window program changes: the chat itself is the web app at
   chat.floppaland.com and updates without the launcher.
 - Test: `--open=chat` clicks the button as soon as the manifest is in (with `--site=` a local copy of the site files and
@@ -183,7 +189,7 @@ only if 3.5.1 does clearly better; otherwise go back to the mingw build here and
 The Windows launcher is **no longer cross-built here with mingw** (3.4.1 from mingw was flagged "Virus detected" by
 Windows Defender). A push that changes `rust/` runs `.github/workflows/launcher-windows.yml` on a Windows machine:
 `cargo build --release --locked` with MSVC and a static C runtime (`rust/.cargo/config.toml`), checks the version
-info (KianFloppa, version = Cargo.toml) and commits `builds/FloppaLauncher-<version>.zip`. Free: this repo is public.
+info (KianFloppa, version = Cargo.toml) and uploads `FloppaLauncher-<version>.zip` to the release "downloads" (before 2026-12-05: committed to builds/). Free: this repo is public.
 Launcher release now: bump `version` in `rust/Cargo.toml`, push, wait for the workflow (about 5-8 min), `git pull`,
 then the site's `tools/launcher.json` (url, size, sha256 of that zip) as before. Build the Linux zip here as before.
 Never push a Windows zip from a session: the workflow skips a version whose zip already exists.
@@ -253,7 +259,7 @@ Picture mode: `--open=folder --shot=/tmp/x.png`. Code: `needs_folder_ask`, `draw
 - **Settings footer:** "Launcher 3.6.0 · Windows edition" and on the right "x.x MB download · y.y MB unzipped": the
   official numbers of this version from latest.json (`launcher_size`, `launcher_unzipped`; Linux from its `linux`
   block); before latest.json is in, the program file's own size. floppatreasure-site `tools/set_launcher.py` fills both
-  (and url, sha256) from the zips in `builds/`, so the download page's size updates with each launcher release.
+  (and url, sha256) from the zips on the release "downloads", so the download page's size updates with each launcher release.
 - Picture modes: `--open=games` (game menu), `--open=uninstall`, `--open=settings`, `--open=folder`.
 - **3.6.1** (Kian): "Hide in-work games" hides them even when installed (their files stay; turn it off to see them).
   The game menu has no icons (emoji look different on every PC) and no "you're here" (the title above says it).
@@ -271,8 +277,8 @@ Picture mode: `--open=folder --shot=/tmp/x.png`. Code: `needs_folder_ask`, `draw
 - Test: `FloppaLauncher --lang=ru --open=settings --shot=/tmp/x.png`; `cargo test i18n`.
 
 ## Updates by file (launcher 3.9.0, 2026-12-03, Kian: "continue improve everything in optimization")
-- A build is a list of files in the manifest: `"files": {"base": ".../builds/files/", "list": [{path, size, sha256,
-  zsize}]}` (Windows at the top level, Linux in the `linux` block). Each file is a zstd blob `builds/files/<sha256>.zst`,
+- A build is a list of files in the manifest: `"files": {"base": ".../releases/download/downloads/", "list": [{path, size, sha256,
+  zsize}]}` (Windows at the top level, Linux in the `linux` block). Each file is a zstd blob `<sha256>.zst` on the release "downloads" (before 2026-12-05: builds/files/),
   made once by the game's tools/release.py (`pack_zst --blob`, which checks the blob unpacks to the same bytes) and
   shared by every version that has the same file.
 - The launcher (core.rs `install_files`) downloads only the files whose sha256 differs from the game folder: the
