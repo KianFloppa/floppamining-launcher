@@ -23,6 +23,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - name: Upload
         run: |
           set -e
@@ -49,4 +51,5 @@ jobs:
           exit $bad
       - name: Delete the incoming branch
         if: github.ref == 'refs/heads/incoming'
-        run: git push origin --delete incoming
+        # only if nobody pushed a newer incoming meanwhile (that push runs its own job)
+        run: git push --force-with-lease=incoming:$GITHUB_SHA origin :incoming || echo "incoming changed meanwhile: kept"
