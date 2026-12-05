@@ -1,0 +1,52 @@
+# Publish builds to the GitHub release "downloads" (2026-12-05). Release files don't count towards the repo size, so the
+# repo stops growing with every game version. AI sessions can't create releases, so this workflow does it.
+# - Push builds to the branch `incoming` (only the files under builds/): every file is uploaded to the release
+#   (builds/files/<sha>.zst as <sha>.zst), then the branch is deleted again.
+# - Run by hand (Actions > Publish builds > Run workflow) to upload what builds/ on main has now.
+# Download address of every file: https://github.com/KianFloppa/floppamining-launcher/releases/download/downloads/<name>
+# A file that is already there with the same size is skipped; one with another size is replaced (the Android apk).
+name: Publish builds
+on:
+  push:
+    branches: [incoming]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload
+        run: |
+          set -e
+          gh release view downloads >/dev/null 2>&1 || gh release create downloads --title "Downloads" \
+            --notes "Game and launcher downloads for the Floppa Launcher and the websites. Files are added by the Publish builds workflow." --latest=false
+          gh api "repos/$GH_REPO/releases/tags/downloads" --paginate --jq '.assets[] | "\(.name) \(.size)"' > /tmp/have.txt || true
+          n=0
+          while IFS= read -r -d '' f; do
+            name=$(basename "$f"); size=$(stat -c %s "$f")
+            if grep -qx "$name $size" /tmp/have.txt; then continue; fi
+            echo "upload $name ($size bytes)"
+            gh release upload downloads "$f#$name" --clobber
+            n=$((n+1))
+          done < <(find builds -type f -print0)
+          echo "uploaded $n files"
+      - name: Check
+        run: |
+          set -e
+          gh api "repos/$GH_REPO/releases/tags/downloads" --paginate --jq '.assets[] | "\(.name) \(.size)"' > /tmp/have.txt
+          bad=0
+          while IFS= read -r -d '' f; do
+            grep -qx "$(basename "$f") $(stat -c %s "$f")" /tmp/have.txt || { echo "MISSING $f"; bad=1; }
+          done < <(find builds -type f -print0)
+          exit $bad
+      - name: Delete the incoming branch
+        if: github.ref == 'refs/heads/incoming'
+        run: git push origin --delete incoming
