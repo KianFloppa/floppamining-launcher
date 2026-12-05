@@ -53,7 +53,8 @@ jobs:
           n=0
           while IFS= read -r -d '' f; do
             name=$(basename "$f"); size=$(stat -c %s "$f")
-            if grep -qx "$name $size" /tmp/have.txt; then continue; fi
+            # the Android files keep one name for every version (and can keep the same size): always replaced
+            case "$name" in FloppaMining-android*) ;; *) if grep -qx "$name $size" /tmp/have.txt; then continue; fi ;; esac
             echo "upload $name ($size bytes)"
             gh release upload downloads "$f#$name" --clobber
             n=$((n+1))
