@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       keep:
-        description: "Files in builds/ to keep (space-separated, paths inside builds/ like files/<hash>.zst work), or ALL = everything builds/ has now"
+        description: "Files in builds/ to keep (space-separated, paths inside builds/ like files/<hash>.zst work), ALL = everything builds/ has now, NONE = no builds at all (since 2026-12-05 every build is on the release)"
         required: true
 permissions:
   contents: read
@@ -26,11 +26,13 @@ jobs:
           pip install git-filter-repo
           git rev-parse HEAD > /tmp/old_tip
           mkdir /tmp/keep
-          if [ "$KEEP" = "ALL" ]; then cp -a builds/. /tmp/keep/; else (cd builds && for f in $KEEP; do cp --parents -a "$f" /tmp/keep/; done); fi
+          if [ "$KEEP" = "NONE" ]; then :; elif [ "$KEEP" = "ALL" ]; then cp -a builds/. /tmp/keep/; else (cd builds && for f in $KEEP; do cp --parents -a "$f" /tmp/keep/; done); fi
           git filter-repo --force --path-glob 'builds/*' --invert-paths
-          mkdir -p builds && cp -a /tmp/keep/. builds/
-          git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" add builds
-          git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" commit -qm "Current builds (repo shrunk: old builds removed from the history)"
+          if [ "$KEEP" != "NONE" ]; then
+            mkdir -p builds && cp -a /tmp/keep/. builds/
+            git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" add builds
+            git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" commit -qm "Current builds (repo shrunk: old builds removed from the history)"
+          fi
           git gc --prune=now --aggressive -q
           du -sh .git
           git bundle create /tmp/shrunk.bundle main
