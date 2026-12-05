@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       keep:
-        description: "Files in builds/ to keep (space-separated)"
+        description: "Files in builds/ to keep (space-separated, paths inside builds/ like files/<hash>.zst work), or ALL = everything builds/ has now"
         required: true
 permissions:
   contents: read
@@ -26,9 +26,9 @@ jobs:
           pip install git-filter-repo
           git rev-parse HEAD > /tmp/old_tip
           mkdir /tmp/keep
-          for f in $KEEP; do cp "builds/$f" /tmp/keep/; done
+          if [ "$KEEP" = "ALL" ]; then cp -a builds/. /tmp/keep/; else (cd builds && for f in $KEEP; do cp --parents -a "$f" /tmp/keep/; done); fi
           git filter-repo --force --path-glob 'builds/*' --invert-paths
-          mkdir -p builds && cp /tmp/keep/* builds/
+          mkdir -p builds && cp -a /tmp/keep/. builds/
           git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" add builds
           git -c user.name="KianFloppa" -c user.email="KianFloppa@users.noreply.github.com" commit -qm "Current builds (repo shrunk: old builds removed from the history)"
           git gc --prune=now --aggressive -q
