@@ -44,6 +44,7 @@ jobs:
           "$BT/apksigner" verify --print-certs builds/FloppaMining-android.apk | grep -i "SHA-256 digest"
           rm -f "$RUNNER_TEMP/release.keystore" builds/FloppaMining-android-unsigned.apk builds/FloppaMining-android.apk.idsig
           sha256sum builds/FloppaMining-android.apk | cut -d' ' -f1 > builds/FloppaMining-android.apk.sha256
+          gh release delete-asset downloads FloppaMining-android.apk.idsig -y 2>/dev/null || true   # an old one would not match
       - name: Upload
         run: |
           set -e
