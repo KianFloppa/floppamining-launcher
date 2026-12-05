@@ -1,0 +1,47 @@
+# Delete old files from the release "downloads" (2026-12-05, run by hand: Actions > Clean the release > Run workflow).
+# Input: file names, space-separated. Safety: a file that floppamining.com's launcher manifests still name (game,
+# launcher, file blobs) is never deleted, whatever the input says.
+name: Clean the release
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "Release files to delete (space-separated)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NAMES: ${{ inputs.names }}
+    steps:
+      - name: Delete (never what the site still uses)
+        run: |
+          set -e
+          : > /tmp/used.txt
+          for j in latest aim bedwars chat felony mystery rivals; do
+            curl -fsSL "https://floppamining.com/launcher/$j.json?x=$RANDOM" -o "/tmp/$j.json"
+            python3 - "/tmp/$j.json" >> /tmp/used.txt <<'PY'
+          import json, sys
+          def walk(o):
+              if isinstance(o, dict):
+                  for v in o.values():
+                      if isinstance(v, str) and "/releases/download/downloads/" in v: print(v.rsplit("/", 1)[1])
+                      walk(v)
+                  if "base" in o and "list" in o:
+                      for x in o["list"]: print(x["sha256"] + ".zst")
+              elif isinstance(o, list):
+                  for v in o: walk(v)
+          walk(json.load(open(sys.argv[1])))
+          PY
+          done
+          test -s /tmp/used.txt || { echo "could not read the site's manifests: nothing deleted"; exit 1; }
+          n=0
+          for f in $NAMES; do
+            if grep -qx "$f" /tmp/used.txt; then echo "KEPT (the site uses it): $f"; continue; fi
+            gh release delete-asset downloads "$f" -y && n=$((n+1)) || echo "not there: $f"
+          done
+          echo "deleted $n files"
