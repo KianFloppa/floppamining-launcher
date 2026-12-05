@@ -2,8 +2,8 @@
 # Why: the exe cross-built on Linux (mingw) was flagged "Virus detected" by Windows Defender; MSVC builds are flagged
 # far less. This repo is public, so these Actions minutes are free (they don't count against the private-repo limit).
 #
-# When: a push that changes rust/ (or by hand). It builds the version in rust/Cargo.toml and commits
-# builds/FloppaLauncher-<version>.zip, but only if that zip isn't there yet: a released zip is never replaced
+# When: a push that changes rust/ (or by hand). It builds the version in rust/Cargo.toml and puts
+# FloppaLauncher-<version>.zip on the release "downloads" (2026-12-05; before: committed to builds/), only if it isn't there yet: a released zip is never replaced
 # (the site's launcher.json holds its sha256, a changed zip would break every launcher's update check).
 # The Linux launcher is still built in the AI session as before.
 name: Build the Windows launcher (MSVC)
@@ -33,12 +33,16 @@ jobs:
       - name: Version
         id: v
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           V=$(grep -m1 '^version' rust/Cargo.toml | cut -d'"' -f2)
           echo "v=$V" >> "$GITHUB_OUTPUT"
           if [ "${{ inputs.test_only }}" = "true" ]; then echo "test build only"; echo "nocommit=1" >> "$GITHUB_OUTPUT";
-          elif git ls-tree -r --name-only HEAD -- "builds/FloppaLauncher-$V.zip" | grep -q .; then
-            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "builds/FloppaLauncher-$V.zip exists already: nothing to do"
+          elif git ls-tree -r --name-only HEAD -- "builds/FloppaLauncher-$V.zip" | grep -q . || \
+               gh release view downloads --json assets --jq '.assets[].name' | grep -qx "FloppaLauncher-$V.zip"; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "FloppaLauncher-$V.zip exists already: nothing to do"
           fi
       - name: Build (MSVC, static runtime)
         if: steps.v.outputs.skip != '1'
@@ -60,12 +64,12 @@ jobs:
         with:
           name: FloppaLauncher-${{ steps.v.outputs.v }}-windows
           path: out/*.zip
-      - name: Commit the zip
+      - name: Put the zip on the release "downloads"
         if: steps.v.outputs.skip != '1' && steps.v.outputs.nocommit != '1'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          mkdir -p builds; cp out/*.zip builds/
-          git add --sparse builds/FloppaLauncher-${{ steps.v.outputs.v }}.zip
-          git commit -m "Windows launcher ${{ steps.v.outputs.v }} built with MSVC [skip ci]"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done; exit 1
+          # 2026-12-05: builds live on the release, not in the repo (README "Downloads")
+          gh release upload downloads out/FloppaLauncher-${{ steps.v.outputs.v }}.zip
