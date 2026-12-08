@@ -294,3 +294,9 @@ Picture mode: `--open=folder --shot=/tmp/x.png`. Code: `needs_folder_ask`, `draw
 - Launchers before 3.9.0 keep using the zips (`url`, `zst`), which hold the same files.
 - Tests: `cargo test --release --bin FloppaLauncher file_update` (local web server: install, update, damaged and
   missing blob, Repair, a zip-installed folder); the real launcher against a test site: `--site=http://127.0.0.1:8124`.
+
+## Android apk names (2026-12-08)
+Every release also uploads `FloppaMining-android-<version>.apk` (publish.yml, the 3 newest stay). Apps from 1.5.39
+open floppamining.com/download/android/latest.apk, which points to that file. `FloppaMining-android.apk` (fixed name)
+is still updated for apps 1.5.36 to 1.5.38. `builds/FloppaMining-android.apk` in the repo is for apps up to 1.5.35:
+it must be a version from 1.5.39 on, so those apps get out of the old address with one update.

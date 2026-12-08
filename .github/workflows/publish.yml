@@ -5,6 +5,7 @@
 # - Run by hand (Actions > Publish builds > Run workflow) to upload what builds/ on main has now.
 # Download address of every file: https://github.com/KianFloppa/floppamining-launcher/releases/download/downloads/<name>
 # A file that is already there with the same size is skipped; one with another size is replaced (the Android apk).
+# The Android app also goes up as FloppaMining-android-<version>.apk (the 3 newest are kept), see the sign step.
 # An unsigned Android apk is signed first (same secrets as sign-android.yml, which only handles old pushes to main).
 # Push with tools/publish.py (it waits until GitHub serves every file).
 name: Publish builds
@@ -44,6 +45,13 @@ jobs:
           "$BT/apksigner" verify --print-certs builds/FloppaMining-android.apk | grep -i "SHA-256 digest"
           rm -f "$RUNNER_TEMP/release.keystore" builds/FloppaMining-android-unsigned.apk builds/FloppaMining-android.apk.idsig
           sha256sum builds/FloppaMining-android.apk | cut -d' ' -f1 > builds/FloppaMining-android.apk.sha256
+          # 2026-12-08 (Kian: phones got an old apk): a copy with the version in its name. A new name every version
+          # means no phone, browser or cache can hand out an older file under the same name (Chrome offers "Open"
+          # for a file it already downloaded). floppamining.com/download/android/latest.apk points to it.
+          if [ -f builds/FloppaMining-android.version ]; then
+            V=$(tr -dc '0-9.' < builds/FloppaMining-android.version)
+            test -n "$V" && cp builds/FloppaMining-android.apk "builds/FloppaMining-android-$V.apk"
+          fi
           gh release delete-asset downloads FloppaMining-android.apk.idsig -y 2>/dev/null || true   # an old one would not match
       - name: Upload
         run: |
@@ -61,6 +69,11 @@ jobs:
             n=$((n+1))
           done < <(find builds -type f -print0)
           echo "uploaded $n files"
+      - name: Keep only the 3 newest versioned Android apps
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/downloads" --paginate --jq '.assets[] | "\(.id) \(.name)"' \
+            | grep -E ' FloppaMining-android-[0-9.]+\.apk$' | sed -E 's/^([0-9]+) FloppaMining-android-([0-9.]+)\.apk$/\2 \1/' \
+            | sort -V -r | tail -n +4 | while read -r v id; do echo "delete old apk $v"; gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"; done
       - name: Check
         run: |
           set -e
