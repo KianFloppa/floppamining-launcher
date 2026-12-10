@@ -178,6 +178,12 @@ every 60 s (`here_beat` in main.rs); hidden in the tray or with a game running i
 Friends then see IN LAUNCHER in FloppaNet 1.11+ (account server 2.1 counts a beat 150 s; a game always wins).
 - 3.3.1 (2026-11-25): the tag line ("FREE TO PLAY · WINDOWS EDITION") moves under the title when the top buttons need
   the room (it ran under them since the FloppaChat button).
+- 3.10.0 (2026-12-10, Kian): Floppa Mining's title is its real two-line logo (FLOPPA over MINING, the press kit's
+  `floppa-mining-logo-two-lines-512.png` as `rust/assets/logo_mining.png`), not the old one-line text; other games keep
+  their text. New **Friends** button (logged in only, shows open requests as "Friends (1)"): add a friend by player
+  name, accept requests, see the list (online first, where they are: in which game, in the launcher, or last seen).
+  Everything else (remove, gifts, profiles) opens floppamining.com/account/#friends. Uses GET/POST /v1/friends.
+  Screenshot: `--open=friends` (example friends, nothing is sent).
 - 3.3.2 (2026-11-25): LAUNCHER_VERSION comes from Cargo.toml (3.3.0/3.3.1 still said 3.2.0 and updated themselves in a loop); never a second self-update right after one.
 - 3.4.0 (2026-11-25): FloppaChat 1.3 "Check for Updates > Update now": FloppaChat sends "chat" to the launcher port (or starts it with --open=chat) and closes; the launcher waits until it is closed (15 s at most), updates it and opens it again.
 - 3.4.1 (2026-11-25): the FloppaChat button shows FloppaChat's own icon (rust/assets/chat.png, a copy of floppachat desktop/assets/icon64.png) instead of the 💬 sign.

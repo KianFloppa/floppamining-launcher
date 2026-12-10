@@ -85,7 +85,7 @@ enum Msg {
 }
 
 #[derive(PartialEq, Clone)]
-enum Page { None, Login, Signup, Code(String), Account }
+enum Page { None, Login, Signup, Code(String), Account, Friends }
 
 struct Card { title: String, date: String, v: String, url: String, tex: Option<egui::TextureHandle> }
 
@@ -159,6 +159,10 @@ struct App {
     chat_prog: Option<(u64, u64)>,
     chat_click: bool,
     chat_wait: Option<Instant>,
+    logo_mining: Option<egui::TextureHandle>,   // 3.10.0: the two-line FLOPPA MINING logo (the press kit's PNG)
+    fr: Value,           // 3.10.0: GET /v1/friends (friends, incoming, outgoing)
+    fr_add: String,
+    fr_msg: String,
     chat_icon: Option<egui::TextureHandle>,   // 3.4.1: FloppaChat's own icon on its button (was the 💬 sign)  // 3.4: update FloppaChat as soon as it has closed (asked by FloppaChat, until then)
     chat_err: String,            // the last FloppaChat problem (shown on its button until the next try)
     online: HashMap<String, u64>,   // 3.6.0: players in-game per game, next to the title
@@ -306,7 +310,7 @@ impl App {
             f_msg: String::new(), f_busy: false, acc_id: String::new(), acc_token: String::new(), acc_name: String::new(),
             self_update_ok: !arg("--no-self-update") && !cfg!(debug_assertions), shot: arg_val("--shot="), shot_at: None,
             hidden: arg("--tray"), nudge: 0, need: Default::default(), quit_at: None, here_at: None, panel_h: 420.0,
-            chat: Value::Null, chat_installed: chat_installed(), chat_busy: false, chat_prog: None, chat_click: false, chat_wait: None, chat_icon: None, chat_err: String::new(),
+            chat: Value::Null, chat_installed: chat_installed(), chat_busy: false, chat_prog: None, chat_click: false, chat_wait: None, logo_mining: None, fr: Value::Null, fr_add: String::new(), fr_msg: String::new(), chat_icon: None, chat_err: String::new(),
             online: HashMap::new(), online_at: None, menu_open: false, confirm_uninstall: false,
             setup_dir: None, setup_chat: true, setup_desk: true, setup_menu: true, setup_msg: String::new(), me_at: None,
             #[cfg(windows)]
@@ -326,6 +330,15 @@ impl App {
             Some("uninstall") => app.confirm_uninstall = true,
             Some("login") => app.page = Page::Login,
             Some("signup") => app.page = Page::Signup,
+            Some("friends") => {   // 3.10.0: the Friends window with example friends (screenshots only, nothing is sent)
+                app.page = Page::Friends;
+                app.acc_id = "shot".into();
+                app.acc_name = "Kian".into();
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+                app.fr = serde_json::json!({"incoming": [{"name": "DiggyDan"}], "friends": [
+                    {"name": "Sogga", "online": true, "game": "mining"}, {"name": "PebbleQueen", "online": true, "where": "launcher"},
+                    {"name": "LavaLou99", "online": false, "last_seen": now - 25 * 60000}, {"name": "Floppster", "online": false, "last_seen": now - 3 * 86400000}]});
+            }
             Some("chat") => app.chat_wait = Some(Instant::now() + Duration::from_secs(15)),   // 3.4: as soon as FloppaChat is closed (3.2: at once)
             _ => {}
         }
@@ -956,6 +969,7 @@ impl App {
                         self.cfg.set_str("account", "name_id", &self.acc_id);
                         self.cfg.save();
                     }
+                    self.call("friends", "GET", "/v1/friends", None);   // 3.10.0: the Friends button shows open requests
                 }
                 else if code == 401 { self.save_game_login("", ""); } // that login was logged out somewhere else
             }
@@ -968,7 +982,21 @@ impl App {
                 self.f_pw2.clear();
                 self.page = if kind == "signup" { Page::Code(d["recovery"].as_str().unwrap_or("").into()) } else { Page::None };
             }
+            "friends" => { if code == 200 { self.fr = d; } else { self.fr_msg = Self::err_text(code, &d); } }
+            "friend_post" => {
+                self.f_busy = false;
+                if code != 200 { self.fr_msg = Self::err_text(code, &d); return; }
+                let who = d["name"].as_str().unwrap_or("").to_string();
+                self.fr_msg = match d["status"].as_str().unwrap_or("") {
+                    "requested" => format!("Friend request sent to {who}."),
+                    "friends" => format!("You and {who} are friends."),
+                    _ => String::new(),
+                };
+                self.fr_add.clear();
+                self.call("friends", "GET", "/v1/friends", None);
+            }
             "logout" => {
+                self.fr = Value::Null;
                 self.save_game_login("", "");
                 self.page = Page::None;
             }
@@ -1307,7 +1335,13 @@ impl App {
         if button(ui, gear, "⚙", 20.0, Look::Dark, true).clicked() { self.settings_open = !self.settings_open; self.menu_open = false; }
         let acc_text = if !self.acc_name.is_empty() { format!("👤 {}", self.acc_name) } else if !self.acc_id.is_empty() { "👤 ...".into() } else { tr("Log in") };
         // 3.4.1: FloppaChat's button has its icon left of the text (room made with spaces, the text stays centred)
-        let row: [(String, u8); 4] = [(tr("Patch notes"), 2), (tr("Website"), 0), (format!("        {}", tr(&self.chat_label())), 3), (acc_text, 1)];
+        // 3.10.0: Friends (logged in only), left of the account
+        let mut row: Vec<(String, u8)> = vec![(tr("Patch notes"), 2), (tr("Website"), 0), (format!("        {}", tr(&self.chat_label())), 3)];
+        if !self.acc_id.is_empty() {
+            let n = self.fr["incoming"].as_array().map(|a| a.len()).unwrap_or(0);
+            row.push((if n > 0 { format!("{} ({n})", tr("Friends")) } else { tr("Friends") }, 4));
+        }
+        row.push((acc_text, 1));
         let gap = 12.0;
         let widths: Vec<f32> = row.iter().map(|(t, _)| p.layout_no_wrap(t.clone(), font(17.0), Color32::WHITE).size().x + 28.0).collect();
         let right_start = gear.min.x - gap - widths.iter().sum::<f32>() - gap * (row.len() as f32 - 1.0);
@@ -1338,13 +1372,28 @@ impl App {
                     3 => self.on_chat(),
                     0 => open_url(&format!("{}/", g.site)),
                     1 => { self.page = if self.acc_id.is_empty() { Page::Login } else { Page::Account }; self.f_msg.clear(); }
+                    4 => { self.page = Page::Friends; self.fr_msg.clear(); self.call("friends", "GET", "/v1/friends", None); }
                     _ => open_url(g.notes),
                 }
             }
         }
         // left: the title (with the menu arrow when there is more than one game), then the players in-game
-        outlined(&p, Pos2::new(32.0, 20.0), g.title, 38.0, GOLD, 2.5);
-        let tw = p.layout_no_wrap(g.title.into(), font(38.0), GOLD).size().x;
+        // 3.10.0 (Kian): Floppa Mining shows its real logo, FLOPPA over MINING (the game's and press kit's logo), not
+        // the old one-line text; the other games keep their title text
+        let tw = if g.id == "mining" {
+            let tex = self.logo_mining.get_or_insert_with(|| {
+                let img = image::load_from_memory(include_bytes!("../assets/logo_mining.png")).expect("logo").to_rgba8();
+                let size = [img.width() as usize, img.height() as usize];
+                ui.ctx().load_texture("logo-mining", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
+            }).clone();
+            let h = 70.0;
+            let w = h * tex.size()[0] as f32 / tex.size()[1] as f32;
+            p.image(tex.id(), Rect::from_min_size(Pos2::new(30.0, 12.0), Vec2::new(w, h)), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+            w
+        } else {
+            outlined(&p, Pos2::new(32.0, 20.0), g.title, 38.0, GOLD, 2.5);
+            p.layout_no_wrap(g.title.into(), font(38.0), GOLD).size().x
+        };
         let mut lx = 32.0 + tw + 12.0;
         let mut menu_hit = Rect::NOTHING;
         if has_menu {
@@ -1788,7 +1837,7 @@ impl App {
         let x0 = panel.min.x + 22.0;
         let inner = w - 44.0;
         let mut y = panel.min.y + 20.0;
-        let title = match &page { Page::Login => "Log in", Page::Signup => "New account", Page::Code(_) => "Your recovery code", Page::Account => "Your account", Page::None => "" };
+        let title = match &page { Page::Login => "Log in", Page::Signup => "New account", Page::Code(_) => "Your recovery code", Page::Account => "Your account", Page::Friends => "Friends", Page::None => "" };
         p.t(Pos2::new(x0, y), Align2::LEFT_TOP, title, font(28.0), GOLD);
         y += 44.0;
         let field = |ui: &mut egui::Ui, y: &mut f32, s: &mut String, hint: &str, secret: bool| -> egui::Response {
@@ -1885,6 +1934,74 @@ impl App {
                 }
                 y += 54.0;
                 if running { note(&mut y, "Close the game to log out.", Color32::from_white_alpha(153), 14.0); }
+                let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
+                if button(ui, r, "Close", 18.0, Look::Dark, true).clicked() { go_page = Some(Page::None); }
+                y += 46.0;
+            }
+            Page::Friends => {
+                // 3.10.0 (Kian): add friends and see your friends list here; everything else on the website
+                let ago = |ms: i64| -> String {
+                    if ms <= 0 { return "offline".into(); }
+                    let m = (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0) - ms) / 60000;
+                    if m < 60 { format!("seen {m} min ago") } else if m < 48 * 60 { format!("seen {} h ago", m / 60) } else { format!("seen {} days ago", m / 1440) }
+                };
+                let game_name = |id: &str| -> String { GAMES.iter().find(|g| g.id == id).map(|g| g.title.to_string()).unwrap_or_else(|| id.to_string()) };
+                // add by name
+                let fw = inner - 110.0;
+                let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(fw, 44.0));
+                let te = egui::TextEdit::singleline(&mut self.fr_add).hint_text(tr("Player name")).font(font(18.0)).char_limit(16)
+                    .margin(Vec2::new(12.0, 10.0)).background_color(Color32::from_rgb(24, 24, 29));
+                let resp = ui.put(r, te);
+                let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let br = Rect::from_min_size(Pos2::new(x0 + fw + 10.0, y), Vec2::new(100.0, 44.0));
+                let ok = name_ok(self.fr_add.trim()) && !self.f_busy;
+                if (button(ui, br, "Add", 18.0, Look::Gold, ok).clicked() || enter) && ok {
+                    self.f_busy = true;
+                    self.fr_msg.clear();
+                    self.call("friend_post", "POST", "/v1/friends", Some(serde_json::json!({"action": "add", "name": self.fr_add.trim()})));
+                }
+                y += 52.0;
+                if !self.fr_msg.is_empty() { let m = self.fr_msg.clone(); note(&mut y, &m, Color32::from_rgb(255, 209, 102), 15.0); }
+                // requests to you
+                let inc: Vec<Value> = self.fr["incoming"].as_array().cloned().unwrap_or_default();
+                if !inc.is_empty() {
+                    p.t(Pos2::new(x0, y), Align2::LEFT_TOP, tr("Friend requests"), font(17.0), GOLD);
+                    y += 26.0;
+                    for f in inc.iter().take(4) {
+                        let name = f["name"].as_str().unwrap_or("").to_string();
+                        p.t(Pos2::new(x0 + 4.0, y + 8.0), Align2::LEFT_TOP, &name, font(17.0), Color32::WHITE);
+                        let br = Rect::from_min_size(Pos2::new(x0 + inner - 100.0, y), Vec2::new(100.0, 34.0));
+                        if button(ui, br, "Accept", 16.0, Look::Gold, !self.f_busy).clicked() {
+                            self.f_busy = true;
+                            self.call("friend_post", "POST", "/v1/friends", Some(serde_json::json!({"action": "accept", "name": name})));
+                        }
+                        y += 40.0;
+                    }
+                    y += 6.0;
+                }
+                // the list: online first (the server sorts)
+                let fl: Vec<Value> = self.fr["friends"].as_array().cloned().unwrap_or_default();
+                let on = fl.iter().filter(|f| f["online"].as_bool().unwrap_or(false)).count();
+                p.t(Pos2::new(x0, y), Align2::LEFT_TOP, format!("{} {} · {} {}", fl.len(), tr("friends"), on, tr("online")), font(17.0), GOLD);
+                y += 28.0;
+                if self.fr.is_null() { note(&mut y, "Loading...", Color32::from_white_alpha(153), 15.0); }
+                else if fl.is_empty() { note(&mut y, "No friends yet. Add someone by their player name.", Color32::from_white_alpha(170), 15.0); }
+                let shown = 8;
+                for f in fl.iter().take(shown) {
+                    let online = f["online"].as_bool().unwrap_or(false);
+                    p.circle_filled(Pos2::new(x0 + 8.0, y + 11.0), 5.0, if online { Color32::from_rgb(80, 220, 120) } else { Color32::from_gray(110) });
+                    p.t(Pos2::new(x0 + 22.0, y), Align2::LEFT_TOP, f["name"].as_str().unwrap_or(""), font(17.0), Color32::WHITE);
+                    let where_ = if let Some(gm) = f["game"].as_str() { format!("in {}", game_name(gm)) }
+                        else if f["where"].as_str() == Some("launcher") { "in the launcher".into() }
+                        else if online { "online".into() } else { ago(f["last_seen"].as_i64().unwrap_or(0)) };
+                    p.t(Pos2::new(x0 + inner, y + 2.0), Align2::RIGHT_TOP, &where_, font(15.0), if online { Color32::from_rgb(140, 230, 160) } else { Color32::from_white_alpha(140) });
+                    y += 28.0;
+                }
+                if fl.len() > shown { note(&mut y, &format!("and {} more on the website", fl.len() - shown), Color32::from_white_alpha(150), 14.0); }
+                y += 8.0;
+                let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
+                if button(ui, r, "More on floppamining.com (remove, gifts, profiles)", 16.0, Look::Dark, true).clicked() { open_url(&format!("{}/account/#friends", site())); }
+                y += 54.0;
                 let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
                 if button(ui, r, "Close", 18.0, Look::Dark, true).clicked() { go_page = Some(Page::None); }
                 y += 46.0;
