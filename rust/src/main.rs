@@ -2000,7 +2000,7 @@ impl App {
                 if fl.len() > shown { note(&mut y, &format!("and {} more on the website", fl.len() - shown), Color32::from_white_alpha(150), 14.0); }
                 y += 8.0;
                 let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
-                if button(ui, r, "More on floppamining.com (remove, gifts, profiles)", 16.0, Look::Dark, true).clicked() { open_url(&format!("{}/account/#friends", site())); }
+                if button(ui, r, "More on floppamining.com (remove, gifts, profiles)", 16.0, Look::Dark, true).clicked() { open_url(&format!("{}/friends/", site())); }
                 y += 54.0;
                 let r = Rect::from_min_size(Pos2::new(x0, y), Vec2::new(inner, 46.0));
                 if button(ui, r, "Close", 18.0, Look::Dark, true).clicked() { go_page = Some(Page::None); }
