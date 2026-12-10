@@ -1378,7 +1378,7 @@ impl App {
             }
         }
         // left: the title (with the menu arrow when there is more than one game), then the players in-game
-        // 3.10.0 (Kian): Floppa Mining shows its real logo, FLOPPA over MINING (the game's and press kit's logo), not
+        // 3.10.0 (Kian): Floppa Mining shows its real logo (3.10.2: the one-line version of the press kit logo), not
         // the old one-line text; the other games keep their title text
         let tw = if g.id == "mining" {
             let tex = self.logo_mining.get_or_insert_with(|| {
@@ -1386,9 +1386,10 @@ impl App {
                 let size = [img.width() as usize, img.height() as usize];
                 ui.ctx().load_texture("logo-mining", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
             }).clone();
-            let h = 70.0;
-            let w = h * tex.size()[0] as f32 / tex.size()[1] as f32;
-            p.image(tex.id(), Rect::from_min_size(Pos2::new(30.0, 12.0), Vec2::new(w, h)), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+            // 3.10.2 (Kian): the ONE-line logo, so the title stays one line high and nothing overlaps it
+            let w = 230.0;
+            let h = w * tex.size()[1] as f32 / tex.size()[0] as f32;
+            p.image(tex.id(), Rect::from_min_size(Pos2::new(30.0, 47.0 - h / 2.0), Vec2::new(w, h)), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
             w
         } else {
             outlined(&p, Pos2::new(32.0, 20.0), g.title, 38.0, GOLD, 2.5);
